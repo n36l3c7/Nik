@@ -69,9 +69,17 @@ VAULT = textwrap.dedent(
     """
 )
 HOST = "api.vault.example"
-NOW = time.time()  # the jobs a step asks for are taken by the real clock
+NOW = time.time()  # the jobs a step asks for are taken by the real clock: set again for each test
 MALWARE = b"MZ\x90\x00\x03\x00\xff\xfe this is not text \x00\x01\x02 and it stays as it is"
 SHA = hashlib.sha256(MALWARE).hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def clock_of_the_test():
+    """A job nobody took within ten minutes is given up. The clock of the day the module was read
+    is that old when the suite is slow to reach these tests, so each test reads it again."""
+    global NOW
+    NOW = time.time()
 
 
 @pytest.fixture()

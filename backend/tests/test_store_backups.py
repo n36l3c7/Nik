@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -212,8 +213,11 @@ def test_after_a_restore_the_row_of_the_store_is_this_hosts(another_host):
     assert doc["keyId"] == sealed.Keyring.of(OTHER_KEY).current.id.hex() and doc["damaged"] == {}
     assert doc["state"] == "" and store_seal.key_problem() is None
     # Its first look at the store finds every file sealed, and writes it down.
+    # Later than the lease of the old host, which came with the database and was taken on the clock
+    # of the day (a moment counted from T0 is in the past once the calendar goes beyond it).
     store_seal.forget()
-    assert store_seal.convert_pass(now=T0 + 10**6, holder="the restored server")["state"] == store_seal.SEALED
+    later = time.time() + 10**6
+    assert store_seal.convert_pass(now=later, holder="the restored server")["state"] == store_seal.SEALED
 
 
 def test_a_restore_with_a_wrong_passphrase_touches_no_file(another_host, monkeypatch, capsys):
