@@ -1,17 +1,17 @@
 # Nik backend dependencies.
 # Pinned to compatible major versions; built and tested on Python 3.12.
 
-fastapi>=0.162.2,<1.0
-uvicorn[standard]>=0.54.0,<1.0
+fastapi>=0.165.0,<1.0
+uvicorn[standard]>=0.55.0,<1.0
 gunicorn>=26.2.0
-SQLAlchemy>=2.1.8,<2.2
+SQLAlchemy>=2.1.9,<2.2
 # PostgreSQL driver (production). Not used by the SQLite dev default, but kept
 # here so a single install works for both environments.
-psycopg[binary]>=3.3.8
+psycopg[binary]>=3.3.9
 # Password hashing (used directly; hashes are standard $2b$ bcrypt).
 bcrypt>=5.0.0,<6.0
-pydantic>=2.14.3,<3.0
-python-multipart>=0.0.33
+pydantic>=2.14.4,<3.0
+python-multipart>=0.0.34
 python-dotenv>=1.2.4
 # Observability + abuse protection.
 prometheus-client>=0.26.0
@@ -38,17 +38,17 @@ weasyprint>=70.0,<71
 dkimpy>=1.1.8,<2.0
 pyspf>=2.0.14,<3.0
 dnspython>=2.9.2,<3.0
-publicsuffixlist>=1.1.2.20261107
+publicsuffixlist>=1.1.2.20261130
 # HTML body sanitising (Rust ammonia bindings): scripts, handlers and forms
 # removed before the body is shown.
-nh3>=0.3.7,<0.4
+nh3>=0.3.8,<0.4
 # Outlook .msg files (OLE compound files) and Office macros in attachments
 # (olevba reads VBA/XLM source without running it). BSD licences.
 olefile>=0.47
 oletools>=0.60.2,<0.61
 # QR codes in images (quishing): zxing-cpp wheels need no system package;
 # Pillow decodes the image (already a WeasyPrint dependency).
-zxing-cpp>=3.1.1,<4.0
+zxing-cpp>=3.2.0.post1,<4.0
 pillow>=13.0.0
 # Threat-intelligence API keys are stored encrypted (Fernet, key derived
 # from SECRET_KEY with HKDF). Already pulled in by oletools; listed because
@@ -58,11 +58,11 @@ cryptography>=46.0.7
 # database (the slim image has none); user-written patterns matched with a
 # timeout, which the standard library's re does not have.
 croniter>=7.0.0,<8.0
-tzdata>=2026.1
-regex>=2026.1.1
+tzdata>=2026.6
+regex>=2026.11.30
 # The built-in scripts of the automation engine (and, from 4.2, connector files) are
 # YAML, read with safe_load only.
-PyYAML>=6.0.2,<7.0
+PyYAML>=6.0.4,<7.0
 # The copy of the backups off the server (app/backups/offsite.py) goes over SFTP:
 # an SSH client in Python, on the cryptography package already here.
 paramiko>=5.1.0,<6.0
