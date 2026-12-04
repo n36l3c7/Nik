@@ -221,6 +221,9 @@ parsers of the browser are gone, and a new container is needed.
   in processes of their own, with limits, and never in the server. The
   paths in a zip are never trusted.
 - The download of an original is audited.
+- `cross-spawn` 7.1.2 and `minimatch` 11.0.10 (command and argument
+  injection on Windows; slow and memory-hungry patterns). Both are
+  dependencies of ESLint, build tooling only.
 
 ### Upgrade notes
 
