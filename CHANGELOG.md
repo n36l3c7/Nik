@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [7.0.0] - 2026-11-25
+## [7.0.0] - 2026-12-04
 
 The files of host evidence are kept as they were given and are read on
 the server. Every file keeps its original, says what was read of it and
