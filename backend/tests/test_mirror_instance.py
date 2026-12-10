@@ -503,6 +503,34 @@ def test_a_closed_incident_takes_as_close_notes_the_last_comment_a_person_wrote(
     assert closing() == ("closed", "Laptop replaced.")
 
 
+def test_without_authors_named_as_automations_the_last_comment_of_anyone_is_the_close_notes(admin: TestClient, outside):
+    """A connector that names no automation (SentinelOne since its pack 1.4): what resolved the ticket
+    may be an automation, and what it said is why the ticket is closed."""
+    source = CLOSING_DESK.replace('    automations: "{{ config.robots }}"\n', "")
+    assert "automations" not in source
+    connection, world = helpdesk(admin, outside, source=source)
+    assert choose(admin, connection, mirror="in").status_code == 200
+    world.tickets.pop("T-102")
+    world.tickets["T-101"]["state"] = "closed"
+    world.comments["T-101"] = [
+        {"id": "c1", "body": "User called.", "by": "anna", "at": "2026-11-21T09:00:00Z"},
+        {
+            "id": "c2",
+            "body": "The hash is already on the blocklist.",
+            "by": "Workflow bot",
+            "at": "2026-11-21T09:05:00Z",
+        },
+    ]
+    fetch_now(admin, connection)
+    one = fetched("101")
+    assert sync(admin, one)["comments"] == 2
+    held = admin.get(f"/api/incidents/{one}/fields").json()["fields"]
+    assert (held["status"], held["close_notes"]) == ("closed", "The hash is already on the blocklist.")
+    # Every comment is a note of the War Room, the automation's too.
+    notes = admin.get(f"/api/incidents/{one}/war-room", params={"show": "notes"}).json()["entries"]
+    assert [entry["body"]["from"] for entry in notes] == ["anna", "Workflow bot"]
+
+
 def test_a_mapper_that_names_the_object_and_the_direction_wins_over_the_instance(admin: TestClient, outside):
     connection, world = helpdesk(admin, outside)
     rules = [*INCOMING, {"to": "mirror_id", "from": "{{ item.key }}"}, {"to": "mirror_direction", "from": "in"}]

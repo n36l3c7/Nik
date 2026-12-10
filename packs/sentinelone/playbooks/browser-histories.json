@@ -1,0 +1,325 @@
+{
+  "app": "Nik",
+  "type": "playbook",
+  "version": 1,
+  "playbook": {
+    "name": "Browser histories of an endpoint",
+    "description": "Run by hand on an incident: the SentinelOne agent of its endpoint uploads the history files of Chrome, Edge, Brave, Opera and Safari from the places they are kept (the profiles Default, Profile 1 and Profile 2), and each file becomes browser evidence of the incident. It asks a person before the agent is told to upload. It asks for password (the archive is protected with it: 10 characters or more, upper and lower case, digits and symbols), and optionally agent_id (otherwise the agent of the incident), user (the folder of the user; otherwise who logged on last) and extra_paths (full paths of other files, 10 at most: the places.sqlite of a Firefox profile, another profile). The console takes 10 files and 10 MB in one request. Before turning it on: add an instance of the SentinelOne connector (Settings, Connectors); with several, choose it in the three SentinelOne nodes.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "trigger",
+          "name": "Started by hand on an incident",
+          "position": {
+            "x": 60,
+            "y": 40
+          },
+          "config": {
+            "manual": true
+          }
+        },
+        {
+          "id": "known",
+          "kind": "condition",
+          "name": "Is the endpoint known?",
+          "position": {
+            "x": 60,
+            "y": 170
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ first_of(inputs.agent_id, context.Host[0].AgentID, \"\") }}",
+                "op": "ne",
+                "right": ""
+              }
+            ]
+          }
+        },
+        {
+          "id": "unknown",
+          "kind": "action",
+          "name": "Say that no endpoint is known",
+          "position": {
+            "x": 380,
+            "y": 170
+          },
+          "config": {
+            "action": "nik.add-note",
+            "args": {
+              "text": "Browser histories: the incident names no SentinelOne agent. Run the playbook again with the id of the agent (agent_id)."
+            }
+          }
+        },
+        {
+          "id": "agent",
+          "kind": "action",
+          "name": "Read the agent",
+          "position": {
+            "x": 60,
+            "y": 300
+          },
+          "config": {
+            "action": "sentinelone.get-agent",
+            "connection": "",
+            "args": {
+              "ids": "{{ first_of(inputs.agent_id, context.Host[0].AgentID) }}",
+              "limit": 1,
+              "pages": 1
+            }
+          }
+        },
+        {
+          "id": "fetch",
+          "kind": "action",
+          "name": "Fetch the history files",
+          "position": {
+            "x": 60,
+            "y": 430
+          },
+          "config": {
+            "action": "sentinelone.fetch-agent-files",
+            "connection": "",
+            "args": {
+              "agent_id": "{{ agent.agent_id }}",
+              "files": [
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Default\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Default\\\\History\", macos=\"/Library/Application Support/Google/Chrome/Default/History\", else=\"/.config/google-chrome/Default/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Profile 1\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Profile 1\\\\History\", macos=\"/Library/Application Support/Google/Chrome/Profile 1/History\", else=\"/.config/google-chrome/Profile 1/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Profile 2\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Google\\\\Chrome\\\\User Data\\\\Profile 2\\\\History\", macos=\"/Library/Application Support/Google/Chrome/Profile 2/History\", else=\"/.config/chromium/Default/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Default\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Default\\\\History\", macos=\"/Library/Application Support/Microsoft Edge/Default/History\", else=\"/.config/chromium/Profile 1/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Profile 1\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Profile 1\\\\History\", macos=\"/Library/Application Support/Microsoft Edge/Profile 1/History\", else=\"/.config/microsoft-edge/Default/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Profile 2\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\Microsoft\\\\Edge\\\\User Data\\\\Profile 2\\\\History\", macos=\"/Library/Application Support/BraveSoftware/Brave-Browser/Default/History\", else=\"/.config/microsoft-edge/Profile 1/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\BraveSoftware\\\\Brave-Browser\\\\User Data\\\\Default\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\BraveSoftware\\\\Brave-Browser\\\\User Data\\\\Default\\\\History\", macos=\"/Library/Application Support/BraveSoftware/Brave-Browser/Profile 1/History\", else=\"/.config/BraveSoftware/Brave-Browser/Default/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Local\\\\BraveSoftware\\\\Brave-Browser\\\\User Data\\\\Profile 1\\\\History\", windows_legacy=\"\\\\AppData\\\\Local\\\\BraveSoftware\\\\Brave-Browser\\\\User Data\\\\Profile 1\\\\History\", macos=\"/Library/Application Support/com.operasoftware.Opera/History\", else=\"/.config/BraveSoftware/Brave-Browser/Profile 1/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Roaming\\\\Opera Software\\\\Opera Stable\\\\History\", windows_legacy=\"\\\\AppData\\\\Roaming\\\\Opera Software\\\\Opera Stable\\\\History\", macos=\"/Library/Application Support/com.operasoftware.Opera/Default/History\", else=\"/.config/opera/History\") }}",
+                "{{ agent.os_type | map(windows=\"C:\\\\Users\\\\\", windows_legacy=\"C:\\\\Users\\\\\", macos=\"/Users/\", else=\"/home/\") }}{{ first_of(inputs.user, agent.last_user) | split(\"\\\\\") | last }}{{ agent.os_type | map(windows=\"\\\\AppData\\\\Roaming\\\\Opera Software\\\\Opera Stable\\\\Default\\\\History\", windows_legacy=\"\\\\AppData\\\\Roaming\\\\Opera Software\\\\Opera Stable\\\\Default\\\\History\", macos=\"/Library/Safari/History.db\", else=\"/.config/opera/Default/History\") }}"
+              ],
+              "password": "{{ inputs.password }}"
+            }
+          }
+        },
+        {
+          "id": "each",
+          "kind": "for_each",
+          "name": "For each file fetched",
+          "position": {
+            "x": 60,
+            "y": 560
+          },
+          "config": {
+            "items": "{{ fetch.files }}",
+            "max": 50,
+            "continue_on_item_error": true
+          }
+        },
+        {
+          "id": "evidence",
+          "kind": "action",
+          "name": "Add it as browser evidence",
+          "position": {
+            "x": 380,
+            "y": 560
+          },
+          "config": {
+            "action": "nik.add-evidence",
+            "args": {
+              "kind": "browser",
+              "artifact": "{{ item.artifact }}",
+              "browser": "{{ if(\"firefox\" in (item.name | lower | replace(\"\\\\\", \"/\")) or (item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"places.sqlite\")), \"firefox\", if(\"safari\" in (item.name | lower | replace(\"\\\\\", \"/\")) or (item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"history.db\")), \"safari\", if(\"edge\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"edge\", if(\"brave\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"brave\", if(\"opera\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"opera\", \"chrome\"))))) }}",
+              "source": "{{ if((item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"places.sqlite\")) or \"firefox\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"places\", \"history\") }}",
+              "profile": "{{ first_of(item.name | replace(\"\\\\\", \"/\") | regex_extract(\"([^/]+)/[^/]+$\", 1), \"Default\") }}"
+            }
+          }
+        },
+        {
+          "id": "note",
+          "kind": "action",
+          "name": "Say what was fetched",
+          "position": {
+            "x": 60,
+            "y": 690
+          },
+          "config": {
+            "action": "nik.add-note",
+            "args": {
+              "text": "Browser histories of {{ agent.computer_name }} ({{ first_of(inputs.user, agent.last_user) }}): {{ fetch.count }} fetched with SentinelOne, {{ each.count - each.failed }} added as browser evidence, {{ each.failed }} not read. The archive is kept as {{ fetch.name }}."
+            }
+          }
+        },
+        {
+          "id": "more",
+          "kind": "condition",
+          "name": "Other files to fetch?",
+          "position": {
+            "x": 60,
+            "y": 820
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ inputs.extra_paths | default([]) | length }}",
+                "op": "gt",
+                "right": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "fetch_more",
+          "kind": "action",
+          "name": "Fetch the other files",
+          "position": {
+            "x": 60,
+            "y": 950
+          },
+          "config": {
+            "action": "sentinelone.fetch-agent-files",
+            "connection": "",
+            "args": {
+              "agent_id": "{{ agent.agent_id }}",
+              "files": "{{ inputs.extra_paths }}",
+              "password": "{{ inputs.password }}"
+            }
+          }
+        },
+        {
+          "id": "each_more",
+          "kind": "for_each",
+          "name": "For each other file",
+          "position": {
+            "x": 60,
+            "y": 1080
+          },
+          "config": {
+            "items": "{{ fetch_more.files }}",
+            "max": 50,
+            "continue_on_item_error": true
+          }
+        },
+        {
+          "id": "evidence_more",
+          "kind": "action",
+          "name": "Add it as browser evidence too",
+          "position": {
+            "x": 380,
+            "y": 1080
+          },
+          "config": {
+            "action": "nik.add-evidence",
+            "args": {
+              "kind": "browser",
+              "artifact": "{{ item.artifact }}",
+              "browser": "{{ if(\"firefox\" in (item.name | lower | replace(\"\\\\\", \"/\")) or (item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"places.sqlite\")), \"firefox\", if(\"safari\" in (item.name | lower | replace(\"\\\\\", \"/\")) or (item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"history.db\")), \"safari\", if(\"edge\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"edge\", if(\"brave\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"brave\", if(\"opera\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"opera\", \"chrome\"))))) }}",
+              "source": "{{ if((item.name | lower | replace(\"\\\\\", \"/\") | ends_with(\"places.sqlite\")) or \"firefox\" in (item.name | lower | replace(\"\\\\\", \"/\")), \"places\", \"history\") }}",
+              "profile": "{{ first_of(item.name | replace(\"\\\\\", \"/\") | regex_extract(\"([^/]+)/[^/]+$\", 1), \"Default\") }}"
+            }
+          }
+        },
+        {
+          "id": "note_more",
+          "kind": "action",
+          "name": "Say what else was fetched",
+          "position": {
+            "x": 60,
+            "y": 1210
+          },
+          "config": {
+            "action": "nik.add-note",
+            "args": {
+              "text": "Browser histories of {{ agent.computer_name }} ({{ first_of(inputs.user, agent.last_user) }}), the paths given: {{ fetch_more.count }} fetched, {{ each_more.count - each_more.failed }} added as browser evidence, {{ each_more.failed }} not read."
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "known"
+        },
+        {
+          "from": "known",
+          "to": "agent",
+          "port": "yes"
+        },
+        {
+          "from": "known",
+          "to": "unknown",
+          "port": "no"
+        },
+        {
+          "from": "agent",
+          "to": "fetch"
+        },
+        {
+          "from": "fetch",
+          "to": "each"
+        },
+        {
+          "from": "fetch",
+          "to": "more",
+          "port": "error"
+        },
+        {
+          "from": "each",
+          "to": "evidence",
+          "port": "each"
+        },
+        {
+          "from": "each",
+          "to": "note",
+          "port": "done"
+        },
+        {
+          "from": "note",
+          "to": "more"
+        },
+        {
+          "from": "more",
+          "to": "fetch_more",
+          "port": "yes"
+        },
+        {
+          "from": "fetch_more",
+          "to": "each_more"
+        },
+        {
+          "from": "each_more",
+          "to": "evidence_more",
+          "port": "each"
+        },
+        {
+          "from": "each_more",
+          "to": "note_more",
+          "port": "done"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "password",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "agent_id",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "user",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "extra_paths",
+          "type": "list",
+          "required": false
+        }
+      ]
+    },
+    "maxRunsPerHour": 30,
+    "onePerObject": false,
+    "maxSeconds": 7200,
+    "approvalDefault": true
+  }
+}

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **SentinelOne EDR 1.4.0: a playbook that fetches the browser histories of
+  an endpoint.** Run by hand on an incident, it reads the agent the incident
+  names (or the one given), has it upload the history files of Chrome, Edge,
+  Brave, Opera and Safari from the places they are kept on Windows, macOS
+  and Linux (ten files in one request, after a person said yes), and adds
+  each file as browser evidence under its browser and profile. It asks for
+  the password of the archive, and optionally the agent, the user and other
+  paths (the `places.sqlite` of a Firefox profile). The pack now asks for
+  Nik 7.0.
+
+### Changed
+
+- **SentinelOne EDR 1.4.0: the close notes of a mirrored threat are its last
+  note, whoever wrote it.** Until now the notes of automations
+  (Hyperautomation) were skipped, so a threat an automation resolved, with
+  its reason in a note of its own, came in with no close notes. Every note
+  still comes in as a note of the War Room. The instance field **Note
+  authors that are automations** is gone; close notes a person wrote in Nik
+  stay, and a note Nik sent is not taken back. `automations` remains in the
+  connector format for a connector that wants it.
+
 ## [7.0.0] - 2026-12-04
 
 The files of host evidence are kept as they were given and are read on
