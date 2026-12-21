@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-21
+
 ### Added
 
 - **SentinelOne EDR 1.4.0: a playbook that fetches the browser histories of
@@ -4286,7 +4288,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.0.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.1.0...HEAD
+[7.1.0]: https://github.com/n36l3c7/Nik/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/n36l3c7/Nik/compare/v6.11.0...v7.0.0
 [6.11.0]: https://github.com/n36l3c7/Nik/compare/v6.10.2...v6.11.0
 [6.10.2]: https://github.com/n36l3c7/Nik/compare/v6.10.1...v6.10.2
