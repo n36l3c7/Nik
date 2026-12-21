@@ -52,6 +52,7 @@ export const RELATION_LABELS = {
   extracted: 'extracted object',
   session: 'browser session',
   unpacked: 'unpacked file',
+  embedded: 'embedded payload',
   analysed: 'analysis',
 }
 

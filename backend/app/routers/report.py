@@ -71,6 +71,11 @@ def _samples(db: OrmSession, doc: dict) -> list[dict[str, Any]]:
                 "size": row.size,
                 "typeLabel": row.type_label,
                 "yara": (row.analysis or {}).get("yara") or [],
+                # What a Windows script does, read from its text: the behaviours with their ATT&CK techniques.
+                "script": [
+                    {"title": item.get("title"), "attack": item.get("attack") or []}
+                    for item in ((row.analysis or {}).get("script") or {}).get("behaviours") or []
+                ],
                 "capa": (capa_row.result or {}).get("capabilities", [])
                 if capa_row is not None and capa_row.status == "done"
                 else None,

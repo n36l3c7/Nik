@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-21
+
+### Added
+
+- **Windows scripts are read, decoded and explained, without being run.**
+  An HTA, a VBScript or JScript file (also encoded, `.vbe` and `.jse`), a
+  Windows Script File, a scriptlet, a PowerShell script and a batch file
+  gain a **Script** view in Malware Analysis:
+  - what an HTA says of itself: the attributes that hide its window;
+  - **behaviours**, each with its line, its severity and its ATT&CK
+    technique: starts a program, downloads, writes a file, stays after a
+    restart, creates a task, turns security tools off, loads code into
+    memory, and more;
+  - the scripts **decoded** beside the scripts as written: `Chr()`,
+    `StrReverse`, `Replace`, `String.fromCharCode`, `unescape`, `[char]`,
+    `-join`, `-f`, Base64, carets and variables of a batch file, values
+    built over several lines, the Script Encoder; and the text a script
+    hands to `Execute`, `eval` or `IEX`, read as a script in its turn;
+  - the steps of the decoding, one by one;
+  - the **commands it starts** with their switches, and the PowerShell
+    behind `-EncodedCommand`;
+  - **embedded payloads**: a program, an archive or a document carried as
+    Base64 or hexadecimal becomes a sample of the incident, taken out of
+    the script.
+  The indicators that only show once decoded join the IOC view, the YARA
+  rules are run on the decoded text too, the report's ATT&CK table counts
+  what a script does, and an HTA appended to another file is found.
+  Everything is read from the text: nothing is run and nothing is fetched.
+- Three built-in YARA rules for script loaders: an HTA that gets a shell
+  object, a script hidden with the Script Encoder, a script that downloads,
+  writes and runs.
+
+### Changed
+
+- A script that does something high (or medium) colours its sample and its
+  artifact the same way a YARA match does.
+- The analysis of a sample is at version 3: samples analysed before say so
+  and offer **Re-analyse**, which reads their scripts and takes their
+  payloads out.
+
 ## [7.2.0] - 2026-12-21
 
 ### Added
@@ -4316,7 +4356,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.2.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.3.0...HEAD
+[7.3.0]: https://github.com/n36l3c7/Nik/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/n36l3c7/Nik/compare/v7.1.0...v7.2.0
 [7.1.0]: https://github.com/n36l3c7/Nik/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/n36l3c7/Nik/compare/v6.11.0...v7.0.0

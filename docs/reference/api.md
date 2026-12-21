@@ -115,7 +115,7 @@ Swagger at `/api/docs` has every route and parameter. These are the ones most sc
 | --- | --- |
 | `POST /api/incidents/{id}/upload` | A raw evidence file, kept and read by the server ([Uploads](#uploads)); `/api/uploads` for a file sent in parts ([Host evidence](#host-evidence)) |
 | `GET /api/incidents/{id}/evidence/…` | The files, records, detections, processes and logons of host evidence ([Host evidence](#host-evidence)) |
-| `POST /api/incidents/{id}/samples` | A malware sample |
+| `POST /api/incidents/{id}/samples` | A malware sample. A Windows script is read and decoded without being run (`analysis.script`); the payloads it carries become samples too, returned as `embedded` |
 | `GET /api/samples/{sha256}` | Its analysis; `…/download` in an AES-256 zip (`infected`), audited |
 | `POST /api/incidents/{id}/mails` | An e-mail (`.eml`, `.msg`); `GET /api/mails/{sha256}` its analysis |
 | `POST /api/incidents/{id}/captures` | A packet capture |

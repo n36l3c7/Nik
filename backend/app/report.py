@@ -439,6 +439,10 @@ def attack_techniques(samples: list[dict[str, Any]], detections: list[dict[str, 
             text = " ".join(str(meta.get(k, "")) for k in ("mitre_attack", "attack", "mitre", "technique"))
             for technique_id in _TECHNIQUE.findall(text):
                 add(technique_id, f"YARA · {match.get('rule')} ({label})")
+        for behaviour in sample.get("script") or []:
+            for technique_id in behaviour.get("attack") or []:
+                if _TECHNIQUE.fullmatch(str(technique_id)):
+                    add(str(technique_id), f"script · {behaviour.get('title')} ({label})")
     for detection in detections:
         for technique_id in detection.get("attack") or []:
             if _TECHNIQUE.fullmatch(str(technique_id)):
