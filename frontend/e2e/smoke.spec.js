@@ -28,6 +28,12 @@ const blocked = []
 /** A fixture file of e2e/fixtures, as bytes. */
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url))
 
+/** Whether the table has rows and each of them holds `word`: the rows are read once, all together. */
+const everyRowSays = async (rows, word) => {
+  const texts = await rows.allInnerTexts()
+  return texts.length > 0 && texts.every((text) => text.includes(word))
+}
+
 /** The sources table of the page of host evidence that is open (the title of each page starts with "Sources"). */
 const sourcesTable = () => page.getByRole('region', { name: /^Sources/ })
 
@@ -9486,15 +9492,19 @@ test('Disk (NTFS): a $MFT is read, its deleted entries are filtered, a record op
   await expect(counted).not.toHaveText(everything, { timeout: 20_000 })
   const rows = recordsTable().locator('tbody tr')
   await expect(rows.first()).toBeVisible()
-  expect(await rows.filter({ hasText: 'deleted' }).count()).toBe(await rows.count())
+  await expect.poll(() => everyRowSays(rows, 'deleted'), { timeout: 20_000 }).toBe(true)
   // A second filter narrows it further instead of replacing the first.
   const deletedCount = await counted.innerText()
   await page.getByRole('combobox', { name: 'Entry type', exact: true }).selectOption({ label: 'Directory' })
   await expect(page.getByRole('combobox', { name: 'State', exact: true })).toHaveValue('deleted')
   await expect(counted).not.toHaveText(deletedCount, { timeout: 20_000 })
+  // The list is read again when a filter changes: the count of the card says when the new one is there. The rows
+  // are then read in one go, so that a list that changes between two readings is not compared with itself.
+  const narrowedCount = await counted.innerText()
   await page.getByRole('combobox', { name: 'State', exact: true }).selectOption({ label: 'Any state' })
+  await expect(counted).not.toHaveText(narrowedCount, { timeout: 20_000 })
   await expect(rows.first()).toBeVisible({ timeout: 20_000 })
-  expect(await rows.filter({ hasText: 'directory' }).count()).toBe(await rows.count())
+  await expect.poll(() => everyRowSays(rows, 'directory'), { timeout: 20_000 }).toBe(true)
   // The alternate stream and the zone are filters of their own, and "any" gives everything back.
   await page
     .getByRole('combobox', { name: 'Alternate stream', exact: true })
