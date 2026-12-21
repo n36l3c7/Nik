@@ -19,6 +19,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paths (the `places.sqlite` of a Firefox profile). The pack now asks for
   Nik 7.0.
 
+- **A zip is asked about.** Wherever a zip is sent (dropped or pasted on
+  any page, "New analysis", Malware Analysis, the pages of host evidence),
+  Nik asks what it is: **Unzip** (each file inside is analysed as what it
+  is, an e-mail, a packet capture or a file for Malware Analysis; the zip
+  is kept and its files are related to it; `POST /api/artifacts/archives`),
+  **Host evidence** (a collection to choose files from) or **Keep the zip
+  whole** (a sample, as before). The answer that fits the page is chosen
+  beforehand; "Import a collection…" asks nothing.
+- **Protected zips, AES included.** A protected zip is tried with the
+  password `infected`, and Nik asks for the password only when that does
+  not open it. "Unzip" uses it once and keeps nothing. A collection keeps
+  it encrypted on the server with the key of the server (migration
+  `0060_zip_password`), because the files chosen later are taken out of
+  the zip with it: it is in no answer, no export and no log, and goes with
+  the collection. The forensics worker now opens collections encrypted
+  with AES (WinZip, 7-Zip), which it used to skip, and takes the password
+  through the environment of the job, never its arguments. Rebuild the
+  `forensics` image: it has a new dependency (`pyzipper`).
+
 ### Changed
 
 - **SentinelOne EDR 1.4.0: the close notes of a mirrored threat are its last

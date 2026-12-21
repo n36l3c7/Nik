@@ -48,6 +48,25 @@ A file Nik cannot place says *not recognised: choose where it goes*: pick the **
 | An mbox, an Outlook PST, an archive of a Maildir                                                                                                       | A [mailbox](#mailboxes-mbox-maildir-pst), stored at once, no dialog                          |
 | A list of indicators (text, CSV, STIX 2.1, MISP, Nik's export)                                                                                         | The **Add indicators** dialog of the [Indicators page](indicator-library.md#add-one-or-many) |
 
+### A zip is asked about
+
+A zip can be three things, so Nik asks before anything else: **This is a zip: what should Nik do with it?**
+
+| The answer             | What happens                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Unzip**              | Each file inside is analysed as what it is: an e-mail (`.eml`, `.msg`), a packet capture, or a file for Malware Analysis. The zip is kept too, and every file taken out is related to it. Up to 200 files, 100 MB. |
+| **Host evidence**      | The zip is a triage [collection](collections.md): Nik lists what it holds and you choose what to import. Needs an open incident. Up to 20 GB.                                                                |
+| **Keep the zip whole** | The zip is one sample, as before: the **Add a file** dialog follows.                                                                                                                                          |
+
+The answer that fits the page is chosen beforehand: **Unzip** for a file dropped anywhere or sent with **New analysis**, **Host evidence** on the pages of host evidence, **Keep the zip whole** in Malware Analysis. **Import a collection…** asks nothing: you already said what the zip is. A document or a package that is a zip inside (`.docx`, `.jar`, `.apk`…) is not asked about.
+
+A protected zip, with the old zip encryption or AES, is tried with the password `infected` without asking. When that does not open it, Nik asks for the password:
+
+- **Unzip** uses the password once and does not keep it. A wrong password keeps nothing and asks again.
+- A **collection** keeps it on the server, encrypted like every other secret, because the files you choose later are taken out of the zip with it. It is never shown again and is deleted with the collection. See [Collections](collections.md#a-collection-protected-by-a-password).
+
+Nothing in a zip is ever run, and no name inside it is used as a path.
+
 !!! tip
     A file that holds indicators but is evidence (a CSV export of a tool, for example) opens **Add indicators** first. Press **Not indicators? Place the file in a tab** to drop it as evidence instead.
 
@@ -117,7 +136,7 @@ Not everything starts as a case. A reported e-mail, a suspicious file, a capture
 
 1. Press **New analysis** in the **Artifacts** panel.
 2. Drop a file on **Drop a file, or click to choose**, or type an address under **or an address to scan** and press **Scan address**.
-3. A file goes on to the **Add a file** dialog, with **Start analysis** chosen. An address opens as a URL artifact while it is scanned.
+3. A file goes on to the **Add a file** dialog, with **Start analysis** chosen (a zip is [asked about](#a-zip-is-asked-about) first). An address opens as a URL artifact while it is scanned.
 
 ![The New analysis dialog](../img/guide/evidence-4-new-analysis.png)
 

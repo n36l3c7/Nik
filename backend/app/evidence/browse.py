@@ -181,6 +181,8 @@ def source_of(row: EvidenceSource, work: dict[str, Any] | None = None) -> dict[s
         "collectionId": row.collection_id,
         # A collection (a triage zip): what it holds and how far its import is (``report.collection``); None otherwise.
         "members": _members_of(row),
+        # A collection: whether a password is kept for its zip (never the password).
+        "hasPassword": bool(row.zip_password),
         "work": work,
     }
 

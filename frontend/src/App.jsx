@@ -75,7 +75,10 @@ import { ArchiveBanner } from './components/incident/ArchiveControl.jsx'
 import { uploadFile } from './lib/chunkedUpload.js'
 import { appDropHeld } from './lib/dropOwner.js'
 import CollectionHost from './components/evidence/CollectionDialog.jsx'
+import ZipHost from './components/incident/ZipDialog.jsx'
 import { useHostFileSender } from './lib/useHostFileSender.js'
+import { useZipFlow } from './lib/useZipFlow.js'
+import { EVIDENCE, UNZIP, WHOLE, isZipArchive } from './domain/zip.js'
 import { ignoreGoneRejections, onIncidentGone } from './lib/incidentGone.js'
 import { noteEvidenceChanged } from './lib/useEvidenceSummary.js'
 import ApprovalBanner from './components/automation/ApprovalBanner.jsx'
@@ -290,6 +293,11 @@ export default function App() {
   // Navigation requests from menus and dialogs (see NavigationContext).
   const navigation = useNavigation()
   const sendHostFile = useHostFileSender()
+  const offerZip = useZipFlow()
+  // The incident a file that is placed now would go to (an archived one takes nothing): read when the file comes.
+  const fileIncident = useRef(null)
+  fileIncident.current =
+    activeIncident && !activeIncident.archivedAt ? { id: activeIncident.id, name: activeIncident.name } : null
   const { importInto, clearSearch } = navigation
   /** Show the active incident's tabs: an artifact or the Indicators page in the main area is left. */
   const showIncident = useCallback(() => {
@@ -342,6 +350,16 @@ export default function App() {
         }
         return
       }
+      // A zip is asked about every time: unzip it, a collection of host evidence, or the zip whole. Only the last
+      // goes on to the dialog below; the other two are done by the question itself (lib/useZipFlow.js).
+      if (isZipArchive({ name: file.name, head })) {
+        const answer = await offerZip(file, {
+          incident: preferAnalysis ? null : fileIncident.current,
+          prefer: asEvidence ? EVIDENCE : UNZIP,
+          own: [WHOLE],
+        })
+        if (answer !== WHOLE) return
+      }
       const route = detectFileRoute({ name: file.name, head })
       // A file of indicators (text, CSV, STIX, MISP, Nik's export) goes to the
       // Indicators: the server reads it and says what it holds.
@@ -373,7 +391,7 @@ export default function App() {
           : []
       setDrop({ file, route, known, preferAnalysis })
     },
-    [lookup, openAdd, startAnalysis, openArtifact, setPanel, showToast],
+    [lookup, openAdd, startAnalysis, openArtifact, setPanel, showToast, offerZip],
   )
 
   // Text pasted or dragged onto the app: an address or an indicator Nik can act on.
@@ -1276,6 +1294,7 @@ export default function App() {
       </Modal>
 
       <CollectionHost />
+      <ZipHost />
 
       <AddFileDialog
         drop={drop}

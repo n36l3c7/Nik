@@ -15,6 +15,10 @@ import {
   uploadText,
 } from '../../domain/sourceFiles.js'
 import { fromCollection, looksLikeCollection } from '../../domain/collections.js'
+import { readHead } from '../../domain/fileRouting.js'
+import { EVIDENCE, isZipArchive } from '../../domain/zip.js'
+import { useIncidents } from '../../context/IncidentContext.jsx'
+import { useZipFlow } from '../../lib/useZipFlow.js'
 import { percentOf } from '../../domain/transfers.js'
 import { uploadFile } from '../../lib/chunkedUpload.js'
 import { openCollection } from '../../lib/collectionDialog.js'
@@ -179,6 +183,12 @@ export default function SourceFiles({
   }
 
   // ---- Files being sent ----
+  const offerZip = useZipFlow()
+  const offerZipRef = useRef(offerZip)
+  offerZipRef.current = offerZip
+  const { activeIncident } = useIncidents()
+  const incidentNameRef = useRef('')
+  incidentNameRef.current = (activeIncident?.id === incidentId && activeIncident?.name) || incidentId
   const itemsRef = useRef([])
   const controllers = useRef(new Map())
   const patch = useCallback((key, changes) => {
@@ -194,6 +204,21 @@ export default function SourceFiles({
       const startedAt = Date.now()
       const known = new Set(sourcesRef.current.map((source) => source.id))
       try {
+        // A zip is asked about first (unzip it, host evidence, or whole); here a collection is what fits. Any
+        // other answer is done by the question itself, and the file leaves this list.
+        if (isZipArchive({ name: item.name, head: await readHead(item.file, 4) })) {
+          const answer = await offerZipRef.current(item.file, {
+            incident: { id: incidentId, name: incidentNameRef.current },
+            prefer: EVIDENCE,
+            own: [EVIDENCE],
+          })
+          if (answer !== EVIDENCE) {
+            if (answer === null) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' })
+            itemsRef.current = itemsRef.current.filter((held) => held.key !== item.key)
+            setItems(itemsRef.current)
+            return
+          }
+        }
         // A zip or a psort export is not this page's: the server says what it is (a collection) and its list opens.
         const auto = looksLikeCollection(item.name)
         // A function may ask the person first (a file the page cannot place): its refusal is an AbortError.

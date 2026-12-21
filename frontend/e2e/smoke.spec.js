@@ -9767,33 +9767,92 @@ test('the API is reachable through the same origin', async ({ request }) => {
   expect(ready.ok()).toBeTruthy()
 })
 
-test('a zip dropped on the Summary page is a sample; the same zip through "Import a collection…" is a collection', async () => {
+/** Drop a file on the page, as a person dragging it from a folder does. */
+const dropFile = async (name, bytes) => {
+  const transfer = await page.evaluateHandle(
+    ({ base64, fileName }) => {
+      const raw = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+      const data = new DataTransfer()
+      data.items.add(new File([raw], fileName, { type: 'application/zip' }))
+      return data
+    },
+    { base64: bytes.toString('base64'), fileName: name },
+  )
+  await page.dispatchEvent('main', 'dragenter', { dataTransfer: transfer })
+  await page.dispatchEvent('main', 'drop', { dataTransfer: transfer })
+}
+
+test('a zip is asked about: kept whole it is a sample, unzipped its files are analysed, as host evidence it is a collection', async () => {
   test.setTimeout(240_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await openFreshIncidentOf('e2e-s6-zipdrop', 'E2E-ZIPDROP', 'windows')
   await page.locator('nav[aria-label="Analysis tabs"]').getByRole('button', { name: 'Summary', exact: true }).click()
-  const zip = fixture('stage6/triage.zip').toString('base64')
-  const transfer = await page.evaluateHandle((base64) => {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
-    const data = new DataTransfer()
-    data.items.add(new File([bytes], 'triage.zip', { type: 'application/zip' }))
-    return data
-  }, zip)
-  await page.dispatchEvent('main', 'dragenter', { dataTransfer: transfer })
-  await page.dispatchEvent('main', 'drop', { dataTransfer: transfer })
-  // As in 6.x: a zip is how samples arrive, so it goes to Malware Analysis, not to the collections.
+  const question = page.getByRole('dialog', { name: 'This is a zip: what should Nik do with it?' })
+
+  // Kept whole: the zip is a sample, as in 6.x, after the usual "Add a file" dialog.
+  await dropFile('triage.zip', fixture('stage6/triage.zip'))
+  await expect(question).toBeVisible()
+  // Dropped anywhere, "Unzip" is the answer chosen beforehand.
+  await expect(question.getByRole('radio', { name: /^Unzip/ })).toBeChecked()
+  await question.getByRole('radio', { name: /^Keep the zip whole/ }).check()
+  await question.getByRole('button', { name: 'Continue', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Add a file' })
   await expect(dialog).toContainText('Malware Analysis')
   await expect(dialog.locator('#add-file-tab')).toHaveValue('malware')
   await dialog.getByRole('button', { name: 'Import', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Samples' })).toContainText('triage.zip', { timeout: 60_000 })
 
-  // The same file, on purpose: a collection.
+  // Unzipped: a protected zip that "infected" does not open asks for its password, says when it is wrong, and
+  // then each file inside becomes a sample of the incident.
+  await dropFile('locked.zip', fixture('zip/locked.zip'))
+  await expect(question).toBeVisible()
+  await shot('zip-question', question)
+  await question.getByRole('button', { name: 'Continue', exact: true }).click()
+  const asks = page.getByRole('dialog', { name: 'This zip is protected by a password' })
+  await expect(asks).toBeVisible({ timeout: 30_000 })
+  await asks.getByLabel('Password of the zip').fill('not this one')
+  await asks.getByRole('button', { name: 'Unzip', exact: true }).click()
+  await expect(asks.getByRole('alert')).toContainText('does not open the zip', { timeout: 30_000 })
+  await asks.getByLabel('Password of the zip').fill('Tr1age!')
+  await asks.getByRole('button', { name: 'Unzip', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'locked.zip unzipped: 2 files' })).toBeVisible({
+    timeout: 30_000,
+  })
+  const samples = page.getByRole('list', { name: 'Samples' })
+  await expect(samples).toContainText('readme.txt', { timeout: 60_000 })
+  await expect(samples).toContainText('second.txt')
+  await expect(samples).toContainText('locked.zip')
+
+  // As host evidence: the collection and its list.
+  await dropFile('triage.zip', fixture('stage6/triage.zip'))
+  await expect(question).toBeVisible()
+  await question.getByRole('radio', { name: /^Host evidence/ }).check()
+  await question.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: /^Collection: triage\.zip/ })).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.press('Escape')
+
+  // "Import a collection…" is said on purpose and asks nothing. A collection that "infected" does not open asks
+  // for its password in its own dialog; the server keeps it sealed and lists the zip again with it.
   await page.locator('nav[aria-label="Analysis tabs"]').getByRole('button', { name: 'Evidence', exact: true }).click()
   await page
     .getByLabel('A collection to import')
-    .setInputFiles({ name: 'triage.zip', mimeType: 'application/zip', buffer: fixture('stage6/triage.zip') })
-  await expect(page.getByRole('dialog', { name: /^Collection: triage\.zip/ })).toBeVisible({ timeout: 30_000 })
+    .setInputFiles({ name: 'locked.zip', mimeType: 'application/zip', buffer: fixture('zip/locked.zip') })
+  const collection = page.getByRole('dialog', { name: /^Collection: locked\.zip/ })
+  await expect(collection).toBeVisible({ timeout: 30_000 })
+  await expect(question).toBeHidden()
+  const lock = collection.getByRole('form', { name: 'Password of the collection' })
+  await expect(lock).toContainText('protected by a password', { timeout: 60_000 })
+  await lock.getByLabel('Password of the zip').fill('not this one')
+  await lock.getByRole('button', { name: 'Open the collection', exact: true }).click()
+  await expect(lock.getByRole('alert')).toContainText('does not open this collection', { timeout: 60_000 })
+  await lock.getByLabel('Password of the zip').fill('Tr1age!')
+  await shot('collection-password', collection)
+  await lock.getByRole('button', { name: 'Open the collection', exact: true }).click()
+  await expect(lock).toBeHidden({ timeout: 60_000 })
+  await expect(collection).toContainText('opened with its password')
+  await expect(
+    collection.getByRole('tablist', { name: 'Files of the collection' }).getByRole('tab', { name: /^All\s*2/ }),
+  ).toBeVisible()
   await page.keyboard.press('Escape')
   expect((await page.request.delete('/api/incidents/e2e-s6-zipdrop')).status()).toBe(204)
   await backToMain()

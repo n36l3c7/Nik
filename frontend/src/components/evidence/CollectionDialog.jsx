@@ -19,6 +19,8 @@ import {
   whoOf,
 } from '../../domain/collections.js'
 import { sizeText } from '../../domain/transfers.js'
+import { lockedText } from '../../domain/zip.js'
+import { PasswordField } from '../incident/ZipDialog.jsx'
 import { closeCollection, collectionOpen, subscribeCollection } from '../../lib/collectionDialog.js'
 import { noteEvidenceChanged } from '../../lib/useEvidenceSummary.js'
 import { collections, evidence } from '../../services/api.js'
@@ -28,6 +30,7 @@ import { collections, evidence } from '../../services/api.js'
  * from the server, with the filters of the list (the tabs with their counts, a search, the kinds), what was left
  * out and why, the import of the ones picked or of all that are importable (with its progress), and the
  * programs, which are never evidence and go to Malware Analysis with "Analyse". Opened by lib/collectionDialog.js.
+ * An encrypted collection that "infected" does not open asks for its password here: the server keeps it sealed.
  */
 
 const POLL_MS = 1500
@@ -61,7 +64,8 @@ function CollectionDialog({ incidentId, sourceId }) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [picked, setPicked] = useState(() => new Set())
   const [problem, setProblem] = useState('') // a sentence the server refused with (409)
-  const [busy, setBusy] = useState('') // 'import' | 'again' | 'analyse:<n>'
+  const [busy, setBusy] = useState('') // 'import' | 'again' | 'password' | 'analyse:<n>'
+  const [password, setPassword] = useState('')
   const [tick, setTick] = useState(0)
   const previous = useRef('')
 
@@ -158,6 +162,21 @@ function CollectionDialog({ incidentId, sourceId }) {
       setBusy('')
     }
   }
+  const givePassword = async (event) => {
+    event.preventDefault()
+    if (!password) return
+    setBusy('password')
+    setProblem('')
+    try {
+      await collections.password(incidentId, sourceId, password)
+      setPassword('')
+      setTick((n) => n + 1)
+    } catch (failure) {
+      setProblem(failure?.message || 'The password could not be given.')
+    } finally {
+      setBusy('')
+    }
+  }
   const analyse = async (member) => {
     setBusy(`analyse:${member.n}`)
     setProblem('')
@@ -195,6 +214,7 @@ function CollectionDialog({ incidentId, sourceId }) {
 
   const skipped = leftOut(collection?.report)
   const info = collection?.members
+  const locked = lockedText(info)
   const listing = collection?.state === 'listing' || (!collection && !state.error)
   const failed = collection?.state === 'failed'
   const pages = Array.from(new Set(state.members.filter((member) => member.imported).map((member) => member.kind)))
@@ -259,10 +279,38 @@ function CollectionDialog({ incidentId, sourceId }) {
             <p className="text-sm text-fg-muted">
               {(collection.inFile ?? 0).toLocaleString('en-US')} files in the zip
               {info?.bytes ? `, ${sizeText(info.bytes)} unpacked` : ''}
-              {info?.password ? ' (it is encrypted: the files could not be read)' : ''}
+              {info?.password ? ' (it is encrypted: opened with its password)' : ''}
               {info?.unlisted ? `, ${info.unlisted.toLocaleString('en-US')} not listed (over the limit)` : ''}
               {info?.stopped ? `. The list stopped: ${info.stopped}` : ''}.
             </p>
+
+            {locked && (
+              <form
+                onSubmit={givePassword}
+                className="space-y-2 border border-med-line bg-med-soft/40 p-3"
+                aria-label="Password of the collection"
+              >
+                <p role={info?.wrongPassword ? 'alert' : undefined} className="text-sm text-fg">
+                  {locked}
+                </p>
+                {canWrite ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-64 flex-1">
+                      <PasswordField id="collection-password" value={password} onChange={setPassword} />
+                    </div>
+                    <Button type="submit" disabled={!password || busy !== '' || working}>
+                      Open the collection
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-fg-muted">Someone who may write to the incident can give it.</p>
+                )}
+                <p className="text-xs text-fg-muted">
+                  The password is kept encrypted on the server with the collection, to take out the files you choose
+                  later. It is never shown again and is deleted with the collection.
+                </p>
+              </form>
+            )}
 
             {importing && (
               <div className="space-y-1.5 border border-line bg-canvas p-3" role="status">

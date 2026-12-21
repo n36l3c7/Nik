@@ -24,8 +24,9 @@ What this module holds, apart from the process that unpacks (``unpack_job.py``):
 * a member is read no further than its size says (the library stops there): a header that lies cannot make it
   expand;
 * an archive inside the collection is not opened: it is listed as the file it is;
-* an encrypted member is skipped with the reason; the password ``infected`` is tried when every member is
-  encrypted with the old zip encryption (the library cannot open AES);
+* an encrypted member is opened with the password the caller gives, and else with ``infected``, the usual one of
+  an archive of malware (the old zip encryption and AES both: ``pyzipper`` reads the second); when neither opens
+  it, it is skipped with the reason and the end line says the zip is ``locked``;
 * at most ``MAX_MEMBERS`` members are listed; the rest are counted and said.
 """
 
@@ -45,6 +46,8 @@ RATIO_MAX = 2000
 RATIO_FROM = 1024**3
 MAX_PATH = 1000
 PASSWORD = b"infected"
+AES = 99  # the compression method a member encrypted with AES says it has
+PROBE_MAX = 4 * 1024 * 1024  # a password is tried on a member read whole when it is no larger than this
 ARCHIVE_SENTENCE = "an archive inside the collection: it is not opened (unzip it and send the files)"
 
 _DISK = (
@@ -331,6 +334,14 @@ class Archive:
         self.zip = zipfile.ZipFile(path)  # BadZipFile for what is not one
         self.size = os.path.getsize(path)
         self.password: bytes | None = None
+        self.given = False  # the password that opened it is the one the caller gave, not the usual one
+        if any(info.compress_type == AES for info in self.zip.infolist()):
+            # AES (WinZip, 7-Zip): the standard library lists it and cannot open it. A zip without it stays with
+            # the standard library, which is what every collection was read with before.
+            import pyzipper
+
+            self.zip.close()
+            self.zip = pyzipper.AESZipFile(path)
 
     def overlapping(self) -> bool:
         """More compressed bytes than the file holds: members share data, the way a zip bomb does."""
@@ -339,24 +350,38 @@ class Archive:
     def members(self) -> list[zipfile.ZipInfo]:
         return [info for info in self.zip.infolist() if not info.is_dir()]
 
-    def try_password(self, members: list[zipfile.ZipInfo]) -> bool:
-        """Every member is encrypted: whether the usual password for malware (``infected``) opens them."""
-        if not members or not all(info.flag_bits & 0x1 for info in members):
+    def encrypted(self, members: list[zipfile.ZipInfo]) -> bool:
+        return any(info.flag_bits & 0x1 for info in members)
+
+    def try_password(self, members: list[zipfile.ZipInfo], given: str | None = None) -> bool:
+        """Whether a password opens the encrypted members: the one the caller gave first, then the usual one of an
+        archive of malware (``infected``). It is tried on the smallest of them, read whole when it is small: the
+        old zip encryption only says a password is wrong at the end of a member."""
+        locked = [info for info in members if info.flag_bits & 0x1 and info.file_size > 0]
+        if not locked:
             return False
-        for info in members:
-            if info.compress_type == 99:  # AES, which the standard library cannot open
-                return False
-        for info in members:
-            if info.file_size == 0:
-                continue
+        probe = min(locked, key=lambda info: info.file_size)
+        mine = given.encode("utf-8", "replace") if given else None
+        candidates = [mine] if mine else []
+        if PASSWORD not in candidates:
+            candidates.append(PASSWORD)
+        for candidate in candidates:
             try:
-                with self.zip.open(info, pwd=PASSWORD) as handle:
-                    handle.read(1)
-            except (RuntimeError, zipfile.BadZipFile, EOFError, OSError):
-                return False
-            break
-        self.password = PASSWORD
-        return True
+                with self.zip.open(probe, pwd=candidate) as handle:
+                    left = min(probe.file_size, PROBE_MAX)
+                    while left > 0:
+                        piece = handle.read(min(left, 1024 * 1024))
+                        if not piece:
+                            break
+                        left -= len(piece)
+                    if probe.file_size <= PROBE_MAX:
+                        handle.read(1)  # the end of the member: its checksum is compared here
+            except Exception:  # noqa: BLE001, S112 - a wrong password fails in as many ways as there are methods
+                continue
+            self.password = candidate
+            self.given = candidate == mine
+            return True
+        return False
 
     def open(self, info: zipfile.ZipInfo):
         return self.zip.open(info, pwd=self.password)

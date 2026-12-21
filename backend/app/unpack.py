@@ -42,15 +42,19 @@ RATIO_MAX = 200  # a member that inflates more than this many times is not unpac
 RATIO_FROM = 1024 * 1024  # … once it is larger than this: a small file of zeroes is not a bomb
 NAME_MAX = 500
 SKIPPED_MAX = 100
+USUAL_PASSWORD = "infected"  # noqa: S105 - the password archives of malware are shared with, known to everyone
+WRONG_PASSWORD = "The password does not open the archive: nothing was unpacked"  # noqa: S105 - a sentence
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class UnpackError(Exception):
     """An archive that is not unpacked at all, with a sentence that is safe to show."""
 
-    def __init__(self, message: str):
+    def __init__(self, message: str, reason: str = ""):
         super().__init__(message)
         self.message = message
+        # ``password_required`` or ``password_wrong`` when a password would change the answer; empty otherwise.
+        self.reason = reason
 
 
 @dataclass
@@ -103,7 +107,10 @@ def members(data: bytes, password: str = "", *, limit: int, fmt: str = "zip") ->
             )
         if any(info.flag_bits & 0x1 for info in listed):
             if not password:
-                raise UnpackError("The archive is protected by a password and none was given: nothing was unpacked")
+                raise UnpackError(
+                    "The archive is protected by a password and none was given: nothing was unpacked",
+                    "password_required",
+                )
             archive.setpassword(password.encode("utf-8"))
         total = 0
         for info in listed:
@@ -128,13 +135,13 @@ def members(data: bytes, password: str = "", *, limit: int, fmt: str = "zip") ->
             except RuntimeError as error:
                 # pyzipper and zipfile say "Bad password" this way; anything else is a member that cannot be read.
                 if "password" in str(error).lower():
-                    raise UnpackError("The password does not open the archive: nothing was unpacked") from None
+                    raise UnpackError(WRONG_PASSWORD, "password_wrong") from None
                 found.skip(name, "It could not be read")
                 continue
             except (zipfile.BadZipFile, pyzipper.BadZipFile) as error:
                 # A wrong ZipCrypto password that passes the one check byte ends as a bad checksum.
                 if info.flag_bits & 0x1 and "crc" in str(error).lower():
-                    raise UnpackError("The password does not open the archive: nothing was unpacked") from None
+                    raise UnpackError(WRONG_PASSWORD, "password_wrong") from None
                 found.skip(name, "It is damaged")
                 continue
             except (NotImplementedError, zlib.error, EOFError, OSError, ValueError):
@@ -151,3 +158,25 @@ def members(data: bytes, password: str = "", *, limit: int, fmt: str = "zip") ->
                 )
             found.members.append(Member(name=name, data=content))
     return found
+
+
+def open_with(data: bytes, password: str = "", *, limit: int) -> tuple[Unpacked, str]:
+    """``members`` for an archive a person sends: the password they gave is tried, and then the usual one of an
+    archive of malware (``infected``), so that nobody is asked for what everyone knows. Gives the files and how the
+    archive was opened: ``"none"`` (it is not protected), ``"given"`` or ``"usual"``. Raises ``UnpackError`` with the
+    reason ``password_required`` (none was given and the usual one does not open it) or ``password_wrong``."""
+    try:
+        found = members(data, password, limit=limit)
+        with pyzipper.AESZipFile(io.BytesIO(data)) as archive:
+            protected = any(info.flag_bits & 0x1 for info in archive.infolist() if not info.is_dir())
+        return found, "given" if protected and password else "none"
+    except UnpackError as error:
+        if error.reason not in ("password_required", "password_wrong") or password == USUAL_PASSWORD:
+            raise
+        first = error
+    try:
+        return members(data, USUAL_PASSWORD, limit=limit), "usual"
+    except UnpackError as error:
+        if error.reason != "password_wrong":
+            raise
+        raise first from None
