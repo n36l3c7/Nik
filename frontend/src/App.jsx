@@ -78,7 +78,7 @@ import CollectionHost from './components/evidence/CollectionDialog.jsx'
 import ZipHost from './components/incident/ZipDialog.jsx'
 import { useHostFileSender } from './lib/useHostFileSender.js'
 import { useZipFlow } from './lib/useZipFlow.js'
-import { EVIDENCE, UNZIP, WHOLE, isZipArchive } from './domain/zip.js'
+import { EVIDENCE, UNZIP, WHOLE, archiveKind } from './domain/zip.js'
 import { ignoreGoneRejections, onIncidentGone } from './lib/incidentGone.js'
 import { noteEvidenceChanged } from './lib/useEvidenceSummary.js'
 import ApprovalBanner from './components/automation/ApprovalBanner.jsx'
@@ -350,10 +350,12 @@ export default function App() {
         }
         return
       }
-      // A zip is asked about every time: unzip it, a collection of host evidence, or the zip whole. Only the last
+      // A zip (or a RAR) is asked about every time: unzip it, a collection of host evidence, or the zip whole. Only the last
       // goes on to the dialog below; the other two are done by the question itself (lib/useZipFlow.js).
-      if (isZipArchive({ name: file.name, head })) {
+      const archive = archiveKind({ name: file.name, head })
+      if (archive) {
         const answer = await offerZip(file, {
+          archive,
           incident: preferAnalysis ? null : fileIncident.current,
           prefer: asEvidence ? EVIDENCE : UNZIP,
           own: [WHOLE],

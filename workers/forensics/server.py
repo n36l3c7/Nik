@@ -31,6 +31,13 @@
                                             ``{"t": "end", "members", "bytes", "recognised", "skipped", ...}``.
                                             A member a parser reads is kept as a given file (``<sha256>.bin``), so the
                                             parse that follows needs no transfer
+    POST /extract {"name", "total"?, "member"?, "maxMembers"?}
+                                         -> a RAR archive (given as ``<sha256>.bin``) taken apart in a process of its
+                                            own (``extract_job.py``, libarchive): one line per file inside,
+                                            ``{"t": "member", "n", "path", "size", "sha256", "kept", "skip"?}``, and a
+                                            last ``{"t": "end", "members", "bytes", "kept", "skipped", "locked", ...}``.
+                                            Every file taken out is kept as a given file (``<sha256>.bin``) and
+                                            fetched with ``POST /member``. A protected RAR is not opened
     POST /member {"sha256", "path", "name"?, "total"?}
                                          -> the bytes of one member of a collection: from the files the worker holds
                                             when
@@ -119,8 +126,11 @@ FIND_SECONDS = 30
 FIND_STOP_SECONDS = 24
 FIND_MAX_BYTES = 256 * 1024
 UNPACKER = os.path.join(HERE, "unpack_job.py")
+EXTRACTOR = os.path.join(HERE, "extract_job.py")
 # The unpacked size of a collection the worker accepts (the API says its own, never more than this), in megabytes.
 COLLECTION_MB = int(os.environ.get("FORENSICS_COLLECTION_MB", "20480"))
+# The most a RAR archive sent to be taken apart may give, all its files together.
+EXTRACT_MB = int(os.environ.get("FORENSICS_EXTRACT_MB", "1024"))
 MEMBER_SLOTS = 2
 SIGMA_JOB = os.path.join(HERE, "sigma_job.py")
 SIGMA_SLOTS = 2
@@ -321,7 +331,17 @@ class Handler(BaseHTTPRequestHandler):
         return body, path
 
     def do_POST(self) -> None:  # noqa: N802
-        paths = ("/parse", "/recognise", "/unpack", "/member", "/view", "/find", "/sigma/check", "/sigma/try")
+        paths = (
+            "/parse",
+            "/recognise",
+            "/unpack",
+            "/extract",
+            "/member",
+            "/view",
+            "/find",
+            "/sigma/check",
+            "/sigma/try",
+        )
         if self.path not in paths:
             return self._send(404, {"detail": "Not found"})
         if not self._authorized():
@@ -349,6 +369,8 @@ class Handler(BaseHTTPRequestHandler):
             with GIVEN.hold([name]), RULES.hold(body.get("rules")), JOBS.running(self.headers.get(jobs.HEADER)) as say:
                 if self.path == "/unpack":
                     self._unpack(path, body, say)
+                elif self.path == "/extract":
+                    self._extract(path, body, say)
                 else:
                     self._parse(path, body, say)
         finally:
@@ -606,6 +628,47 @@ class Handler(BaseHTTPRequestHandler):
             self._relay(
                 [UNPACKER, "list", path, json.dumps(asked)], say, JOB_SECONDS + 60, each=kept, env=job_env(password)
             )
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+    def _extract(self, path: str, body: dict, say) -> None:
+        """A RAR archive taken apart by a child (``extract_job.py``): every file inside is kept in the folder of the
+        files the worker holds, under its SHA-256, for the backend to take with ``POST /member``; the lines say
+        which. ``total`` is the most all of them may be together, ``member`` the most one may be."""
+        try:
+            limit = EXTRACT_MB * 1024 * 1024
+            total = min(int(body.get("total") or limit), limit)
+            member = min(int(body.get("member") or total), total)
+            members = int(body.get("maxMembers") or 0)
+        except (TypeError, ValueError):
+            return self._send(400, {"detail": "total, member and maxMembers must be numbers"})
+        if total <= 0 or member <= 0 or members < 0:
+            return self._send(400, {"detail": "total, member and maxMembers must be positive"})
+        try:
+            GIVEN.make_room(min(total, 8 * os.path.getsize(path) + 64 * 1024 * 1024))
+        except given.Refused as refused:
+            return self._send(refused.status, {"detail": refused.detail})
+        base = os.path.join(GIVEN.folder, "unpack")
+        os.makedirs(base, exist_ok=True)
+        scratch = tempfile.mkdtemp(dir=base)
+        asked = {
+            "total": total,
+            "member": member,
+            "maxMembers": members,
+            "files": os.path.join(GIVEN.folder, "files"),
+            "scratch": scratch,
+        }
+
+        def kept(line: bytes) -> None:
+            # What the job keeps is marked as used now: the worker does not delete it as idle before it is taken.
+            if line.startswith(b'{"t":"member"') and b'"kept":true' in line:
+                try:
+                    GIVEN.path(f"{json.loads(line)['sha256']}.bin")
+                except (ValueError, KeyError):
+                    return
+
+        try:
+            self._relay([EXTRACTOR, path, json.dumps(asked)], say, JOB_SECONDS + 60, each=kept)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 

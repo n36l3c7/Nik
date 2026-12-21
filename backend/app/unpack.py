@@ -14,7 +14,8 @@ unpacking and nothing else:
   ``C:\\Windows\\x``, ``CON`` and ``/dev/null`` are four names like any other.
 - **Nothing is followed.** A directory is passed over, a symbolic link is
   skipped and said so, and an archive inside the archive is a file like the
-  others: it is not unpacked.
+  others: it is not unpacked here (``archives.open_chain`` opens it in turn,
+  with bounds for the whole chain).
 - **It is bounded.** An archive holds so many members at most; what it gives
   is, together, no larger than an upload; a member that inflates far more
   than files do is skipped as a bomb. What a member says of its own size is

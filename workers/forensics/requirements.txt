@@ -25,3 +25,7 @@ libesedb-python==20260704
 # Collections encrypted with AES (WinZip, 7-Zip): the standard library lists them and cannot open them. pyzipper is a
 # fork of its zipfile (MIT) and takes AES from pycryptodomex (BSD-2-Clause / public domain). The same pin as the backend.
 pyzipper>=0.4.0,<0.5
+
+# RAR archives sent to be taken apart (extract_job.py): the Python binding of libarchive (CC0-1.0); the library itself
+# (BSD-2-Clause) is installed by the Dockerfile.
+libarchive-c>=5.1,<6

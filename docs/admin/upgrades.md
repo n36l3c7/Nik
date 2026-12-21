@@ -182,6 +182,13 @@ Rarely needed, in an override of the `forensics` service: `FORENSICS_JOB_SECONDS
 
 More: [Try a release on a copy](try-on-a-copy.md), [Backups](backups.md), [Keys and secrets](secrets.md), [the host evidence guide](../guide/host.md) and the [Changelog](../changelog.md).
 
+### Upgrading to 7.2.0 {#upgrading-to-720}
+
+`git pull`, then `docker compose up -d --build`. No migration, nothing to set.
+
+- The `forensics` image is built again: it gains libarchive, which reads the RAR archives sent to be extracted. `--build` does it. The build installs a system package, so the host must reach the Debian mirrors as it does for the other images.
+- An archive inside an archive is now opened: the `files` a fetch of a connector or the node **Unpack an archive** gives a playbook are the last files of the chain. A playbook that expected the inner archive itself among them no longer finds it there (it is still kept, as an artifact related to the first archive).
+
 ### Upgrading to 7.1.0 {#upgrading-to-710}
 
 `git pull`, then `docker compose up -d --build`. One migration, `0060_zip_password`: it adds one empty column, so the snapshot and the rehearsal of [What happens at start](#what-happens-at-start) run before it, as at every migration. Nothing to set.

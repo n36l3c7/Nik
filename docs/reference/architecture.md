@@ -43,7 +43,7 @@ flowchart LR
 ```
 
 - **Every file goes to the server, as it was given.** Samples, e-mails, captures, mailboxes and, from 7.0, the files of host evidence (event logs, registry hives, a `$MFT`, browser databases, histories, Linux and macOS logs). Nothing of these is read in the browser any more. The server keeps each file under its SHA-256 and has the right worker read it.
-- **Host evidence is read by the forensics worker.** It parses each file in a process of its own, counts what the file holds by itself, says what it could not read, runs the Sigma rules on the records as they come, and shows the place of a record in its original. The backend writes what it says into tables.
+- **Host evidence is read by the forensics worker.** It parses each file in a process of its own, counts what the file holds by itself, says what it could not read, runs the Sigma rules on the records as they come, and shows the place of a record in its original. The backend writes what it says into tables. It also takes apart the RAR archives a person sends to have their files analysed: a RAR needs a library written in C (libarchive), so it is not opened in the API.
 - **State lives on the server.** Incidents, accounts, settings and the audit log are in the database; the browser keeps only view preferences.
 - **One origin.** nginx serves the app and proxies `/api/`, so there is no CORS and the session cookie just works. In development the Vite proxy plays nginx's role.
 - **Hostile content goes to the least privileged part** ([Security](security.md#containment)).

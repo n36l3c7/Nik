@@ -712,6 +712,123 @@ def test_a_password_sent_over_http_opens_the_zip_and_its_members(worker, tmp_pat
     assert call(base, "POST", "/member", {**asked, "password": 7})[0] == 400
 
 
+# --------------------------------------------------------------------------- #
+# A RAR archive taken apart                                                   #
+# --------------------------------------------------------------------------- #
+def _vint(number: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = number & 0x7F
+        number >>= 7
+        out.append(byte | (0x80 if number else 0))
+        if not number:
+            return bytes(out)
+
+
+def _rar_block(kind: int, fields: bytes, data: bytes = b"", extra: bytes = b"") -> bytes:
+    body = _vint(kind) + _vint((1 if extra else 0) | (2 if data else 0))
+    if extra:
+        body += _vint(len(extra))
+    if data:
+        body += _vint(len(data))
+    body += fields + extra
+    head = _vint(len(body)) + body
+    return struct.pack("<I", zlib.crc32(head)) + head + data
+
+
+def make_rar(members: dict, *, protected: bool = False, mode: int = 0o100644) -> bytes:
+    """A RAR5 archive whose files are stored as they are, written here by the format: no tool that makes a RAR is
+    free to ship. ``protected`` gives each file the record that says it is encrypted (the data is not)."""
+    out = b"Rar!\x1a\x07\x01\x00" + _rar_block(1, _vint(0))
+    for name, data in members.items():
+        raw = name.encode()
+        fields = _vint(0x04) + _vint(len(data)) + _vint(mode) + struct.pack("<I", zlib.crc32(data))
+        fields += _vint(0) + _vint(1) + _vint(len(raw)) + raw
+        extra = b""
+        if protected:
+            record = _vint(1) + _vint(0) + _vint(0) + bytes([15]) + bytes(32)
+            extra = _vint(len(record)) + record
+        out += _rar_block(2, fields, data, extra)
+    return out + _rar_block(5, _vint(0))
+
+
+def take_apart(data: bytes, tmp_path, capsys, **request) -> tuple[list[dict], dict]:
+    """The files and the last line of an extraction, in this process (the real job runs the same function)."""
+    import extract_job
+
+    path = tmp_path / "sent.rar"
+    path.write_bytes(data)
+    asked = {"total": 1 << 20, "files": str(tmp_path / "files"), "scratch": str(tmp_path / "scratch"), **request}
+    capsys.readouterr()
+    code = extract_job.extract(str(path), asked)
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line]
+    assert lines and lines[-1]["t"] == "end"
+    assert code == (3 if lines[-1]["error"] else 0)
+    return [line for line in lines if line["t"] == "member"], lines[-1]
+
+
+def test_a_rar_is_taken_apart_and_every_file_is_kept_under_its_hash(tmp_path, capsys):
+    inside = {"mail/hello.txt": b"hello from a rar\n", "../../etc/passwd": b"a name is data", "bin/a.bin": bytes(256)}
+    members, end = take_apart(make_rar(inside), tmp_path, capsys)
+    assert end["format"] == "rar5" and end["kept"] == 3 and end["skipped"] == 0 and not end["locked"]
+    assert [member["path"] for member in members] == list(inside)
+    for member, data in zip(members, inside.values(), strict=True):
+        assert member["kept"] and member["sha256"] == hashlib.sha256(data).hexdigest() and member["size"] == len(data)
+        assert (tmp_path / "files" / f"{member['sha256']}.bin").read_bytes() == data
+    # Nothing was written under a name of the archive, in the folder or outside it.
+    assert files_of(tmp_path) == {hashlib.sha256(data).hexdigest() + ".bin" for data in inside.values()}
+    assert not (tmp_path / "scratch" / "member").exists() and not os.path.exists("/tmp/etc/passwd")  # noqa: S108
+
+
+def test_a_protected_rar_is_not_opened_and_says_so(tmp_path, capsys):
+    members, end = take_apart(make_rar({"a.txt": b"secret"}, protected=True), tmp_path, capsys)
+    assert end["locked"] is True and end["kept"] == 0 and files_of(tmp_path) == set()
+    assert "protected by a password" in members[0]["skip"] and members[0]["sha256"] is None
+
+
+def test_the_limits_of_a_rar_stop_it_whatever_it_says(tmp_path, capsys):
+    inside = {f"{number}.txt": bytes([65 + number]) * 400 for number in range(5)}
+    members, end = take_apart(make_rar(inside), tmp_path, capsys, total=1000)
+    assert [bool(member["kept"]) for member in members] == [True, True, False, False, False]
+    assert "more than" in end["stopped"] and end["bytes"] == 800
+    members, end = take_apart(make_rar(inside), tmp_path, capsys, member=300)
+    assert end["kept"] == 0 and all("larger than" in member["skip"] for member in members)
+    members, end = take_apart(make_rar(inside), tmp_path, capsys, maxMembers=2)
+    assert len(members) == 2 and end["unlisted"] == 3 and "only the first 2" in end["stopped"]
+    # A link is never made, an empty file is left.
+    members, end = take_apart(make_rar({"link": b"target", "empty": b""}, mode=0o120777), tmp_path, capsys)
+    assert all("skip" in member for member in members) and end["kept"] == 0
+
+
+def test_what_is_not_a_rar_is_said_not_raised(tmp_path, capsys):
+    members, end = take_apart(b"PK\x03\x04 a zip is not a rar", tmp_path, capsys)
+    assert members == [] and end["error"] == "This is not a RAR archive"
+    members, end = take_apart(b"Rar!\x1a\x07\x01\x00 and nothing that follows makes sense", tmp_path, capsys)
+    assert end["kept"] == 0 and (end["error"] or end["stopped"] or end["members"] == 0)
+    damaged = make_rar({"a.txt": b"x" * 600})
+    members, end = take_apart(damaged[:-300], tmp_path, capsys)
+    assert end["kept"] == 0
+
+
+def test_a_rar_is_taken_apart_over_http_and_its_files_are_served(worker, tmp_path):
+    _server, base = worker
+    inside = {"docs/readme.txt": b"a harmless note in a rar\n", "tools/run.cmd": b"@echo off\r\n"}
+    name = give(base, make_rar(inside))
+    status, body = call(base, "POST", "/extract", {"name": name, "total": 1 << 20})
+    assert status == 200, body
+    lines = lines_of(body)
+    assert lines[-1]["t"] == "end" and lines[-1]["kept"] == 2 and lines[-1]["error"] is None
+    for line, data in zip([line for line in lines if line["t"] == "member"], inside.values(), strict=True):
+        status, served = call(base, "POST", "/member", {"sha256": line["sha256"], "path": line["path"]})
+        assert status == 200 and served == data
+    assert call(base, "POST", "/extract", {"name": name}, token="wrong")[0] == 401
+    assert call(base, "POST", "/extract", {"name": name, "total": "many"})[0] == 400
+    assert call(base, "POST", "/extract", {"name": "0" * 64 + ".bin"})[0] == 409
+    locked = give(base, make_rar({"a.txt": b"secret"}, protected=True))
+    end = lines_of(call(base, "POST", "/extract", {"name": locked})[1])[-1]
+    assert end["locked"] is True and end["kept"] == 0
+
+
 def test_a_zip_that_is_not_one_is_answered_in_the_last_line(worker, tmp_path):
     _server, base = worker
     name = give(base, b"PK\x03\x04 broken")

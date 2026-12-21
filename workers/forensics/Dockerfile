@@ -7,10 +7,16 @@ FROM docker.io/library/python:3.12-slim
 
 WORKDIR /opt/nik-forensics
 COPY requirements.txt ./
+# libarchive (BSD-2-Clause) reads the RAR archives a person sends to have taken apart (extract_job.py). Its package
+# has one name or the other with the release of Debian the image is built on.
+RUN apt-get update \
+    && (apt-get install -y --no-install-recommends libarchive13t64 \
+        || apt-get install -y --no-install-recommends libarchive13) \
+    && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --create-home --uid 1000 forensics \
     && mkdir /work && chown forensics:forensics /work
-COPY given.py jobs.py rules.py run_job.py server.py view_job.py find_job.py sigma_job.py unpack_job.py ./
+COPY given.py jobs.py rules.py run_job.py server.py view_job.py find_job.py sigma_job.py unpack_job.py extract_job.py ./
 COPY nik_forensics ./nik_forensics
 
 ENV PYTHONUNBUFFERED=1 \

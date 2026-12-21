@@ -3,14 +3,14 @@ import { useArtifacts } from '../context/ArtifactContext.jsx'
 import { useIncidents } from '../context/IncidentContext.jsx'
 import { useNavigation } from '../context/NavigationContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
-import { EVIDENCE, UNZIP, WHOLE, passwordAsked, unzippedText } from '../domain/zip.js'
+import { EVIDENCE, RAR, UNZIP, WHOLE, ZIP, passwordAsked, unzippedText } from '../domain/zip.js'
 import { upload } from '../services/api.js'
 import { transfer } from './transfers.js'
 import { useHostFileSender } from './useHostFileSender.js'
 import { askZip, askZipPassword } from './zipQuestion.js'
 
 /**
- * `offerZip(file, { incident, prefer, own })`: ask what a zip is (lib/zipQuestion.js) and do it.
+ * `offerZip(file, { incident, prefer, own, archive })`: ask what a zip (or, with `archive: 'rar'`, a RAR) is (lib/zipQuestion.js) and do it.
  *
  * - "Unzip" is done here: the zip goes to the server, which takes the files out and analyses each as what it
  *   is; when it answers that a password is needed (or that the one given is wrong) the person is asked for it
@@ -30,12 +30,13 @@ export function useZipFlow() {
   const sendHostFile = useHostFileSender()
 
   const unzip = useCallback(
-    async (file, incident) => {
+    async (file, incident, archive) => {
       let password = ''
+      const verb = archive === RAR ? 'Extracting' : 'Unzipping'
       for (;;) {
         try {
           const fields = { ...(incident ? { incident: incident.id } : {}), ...(password ? { password } : {}) }
-          const result = await transfer(`Unzipping ${file.name}`, (onProgress) =>
+          const result = await transfer(`${verb} ${file.name}`, (onProgress) =>
             upload('/artifacts/archives', file, { fields, onProgress }),
           )
           refresh()
@@ -45,10 +46,13 @@ export function useZipFlow() {
             retryActiveIncident()
           }
           showToast({
-            message: unzippedText(file.name, result),
+            message: unzippedText(file.name, result, archive),
             duration: 12000,
             action: result.archive?.id
-              ? { label: 'Open the zip and its files', run: () => openArtifact(result.archive.id) }
+              ? {
+                  label: `Open the ${archive === RAR ? 'archive' : 'zip'} and its files`,
+                  run: () => openArtifact(result.archive.id),
+                }
               : undefined,
           })
           return true
@@ -56,7 +60,7 @@ export function useZipFlow() {
           const asked = passwordAsked(failure)
           if (!asked) {
             showToast({
-              message: `${file.name}: ${failure?.message || 'The zip could not be unzipped.'}`,
+              message: `${file.name}: ${failure?.message || `The ${archive === RAR ? 'archive' : 'zip'} could not be opened.`}`,
               duration: 12000,
             })
             return false
@@ -93,11 +97,11 @@ export function useZipFlow() {
   )
 
   return useCallback(
-    async (file, { incident = null, prefer = UNZIP, own = [] } = {}) => {
-      const answer = await askZip({ file, incidentName: incident?.name || incident?.id || '', prefer })
+    async (file, { incident = null, prefer = UNZIP, own = [], archive = ZIP } = {}) => {
+      const answer = await askZip({ file, incidentName: incident?.name || incident?.id || '', prefer, archive })
       if (!answer) return null
       if (answer === UNZIP) {
-        await unzip(file, incident)
+        await unzip(file, incident, archive)
         return 'done'
       }
       if (own.includes(answer)) return answer

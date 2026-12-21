@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-21
+
+### Added
+
+- **A RAR archive is extracted.** A `.rar` (RAR 4 and RAR 5) sent anywhere
+  is asked about as a zip is: **Extract** takes each file out and analyses
+  it as what it is, an e-mail, a packet capture or a file for Malware
+  Analysis; the archive is kept and its files are related to it. **Keep the
+  archive whole** makes it a sample, as before. A RAR is never a
+  collection. It is taken apart by the forensics worker, in a process of
+  its own with the bounds of an upload (200 files, 100 MB), through
+  libarchive (BSD): the API never opens one. A RAR protected by a password
+  is not opened: Nik says so and keeps nothing. Rebuild the `forensics`
+  image: it has a new system library and a new dependency (`libarchive-c`).
+- **An archive in an archive is opened down to the last file.** What an EDR
+  hands over is often its own protected zip with, inside, the `.rar`
+  somebody had received. Nik now opens the chain in any order (a RAR in a
+  zip, a zip in a RAR, a zip in a zip): the files analysed are the last
+  ones, each archive on the way is kept as a file and what it held is
+  related to it. An archive inside is tried with the password given for the
+  first, then with `infected`; one that does not open stays a file, with
+  the reason. The bounds are for the whole chain: 200 files and one upload
+  together, four archives deep. A document or a package that is a zip
+  inside is never opened. It holds for a zip sent by a person ("Unzip"),
+  for the files a connector fetches (the SentinelOne fetch commands) and
+  for the playbook node "Unpack an archive", whose `files` are now the last
+  files.
+
 ## [7.1.0] - 2026-12-21
 
 ### Added
@@ -4288,7 +4316,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.1.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.2.0...HEAD
+[7.2.0]: https://github.com/n36l3c7/Nik/compare/v7.1.0...v7.2.0
 [7.1.0]: https://github.com/n36l3c7/Nik/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/n36l3c7/Nik/compare/v6.11.0...v7.0.0
 [6.11.0]: https://github.com/n36l3c7/Nik/compare/v6.10.2...v6.11.0
