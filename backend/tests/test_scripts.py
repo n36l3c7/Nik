@@ -265,6 +265,18 @@ def test_the_kind_of_a_script_is_told_by_its_content_then_by_its_name(name, text
         assert found["label"] == scripts.KINDS[kind]
 
 
+def test_a_script_ends_at_its_end_tag_however_the_tag_is_written():
+    page = (
+        '<html><hta:application><script language="VBScript">\nx = Chr(65)\n</SCRIPT\t\n data-a="b">'
+        '<p>not script</p><script language="JScript">\nvar y = "c" + "d";\n</script >after</html>'
+    )
+    found = scripts.analyse(page.encode(), "a.hta")
+    assert [(item["languageLabel"], item["source"]) for item in found["scripts"]] == [
+        ("VBScript", "\nx = Chr(65)\n"),
+        ("JScript", '\nvar y = "c" + "d";\n'),
+    ]
+
+
 def test_a_program_an_image_and_an_empty_file_are_not_scripts():
     assert scripts.analyse(PROGRAM, "a.exe") is None and scripts.analyse(b"", "a.bin") is None
     assert scripts.analyse(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 8, "a.png") is None

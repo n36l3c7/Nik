@@ -136,7 +136,8 @@ def decode_encoded(text: str) -> str | None:
 # What the file is                                                            #
 # --------------------------------------------------------------------------- #
 _HTA_TAG = re.compile(r"<\s*hta:application\b([^>]*)>", re.IGNORECASE | re.DOTALL)
-_SCRIPT_TAG = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+# An end tag ends the script whatever follows its name: ``</script >``, ``</script foo="bar">``.
+_SCRIPT_TAG = re.compile(r"<script\b([^>]*)>(.*?)</script\b[^>]*>", re.IGNORECASE | re.DOTALL)
 _ATTRIBUTE = re.compile(r"""([A-Za-z_:][-\w:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
 _EXTENSIONS = {
     ".hta": "hta",
