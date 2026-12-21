@@ -231,7 +231,14 @@ export function upload(path, file, { onProgress, signal, fields = {}, method = '
       }
       reportUnauthorized(xhr.status, path)
       reportRefused(xhr.status, path, xhr.response)
-      reject(Object.assign(new Error(xhr.response?.detail || `Request failed (${xhr.status})`), { status: xhr.status }))
+      const detail = typeof xhr.response?.detail === 'string' ? xhr.response.detail : ''
+      reject(
+        Object.assign(new Error(detail || `Request failed (${xhr.status})`), {
+          status: xhr.status,
+          // What the refusal is about, when the server says it (a zip that needs its password).
+          code: typeof xhr.response?.code === 'string' ? xhr.response.code : null,
+        }),
+      )
     }
     signal?.addEventListener('abort', () => xhr.abort())
     const form = new FormData()
@@ -450,6 +457,12 @@ export const collections = {
   importMembers: (incidentId, sourceId, body) => api.post(collectionPath(incidentId, sourceId, '/import'), body),
   /** Send a program of the collection to Malware Analysis: `{ sample, iocs, strings }`. */
   analyse: (incidentId, sourceId, member) => api.post(collectionPath(incidentId, sourceId, '/analyse'), { member }),
+  /**
+   * Give the password of an encrypted collection: it is kept sealed on the server and the zip is listed again
+   * with it. 202 `{ collection }`; whether it opened the zip is in the list that follows.
+   */
+  password: (incidentId, sourceId, password) =>
+    api.post(collectionPath(incidentId, sourceId, '/password'), { password }),
 }
 
 /*

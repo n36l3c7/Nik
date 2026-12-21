@@ -24,6 +24,12 @@ never keeps the worker from the rest. A program (``executable``) is listed and n
 sends
 it to Malware Analysis, as an uploaded sample enters it. Deleting the collection does not delete the sources it gave.
 
+A zip can be **encrypted**. The worker tries the password ``infected`` by itself (the usual one of an archive of
+malware). When that does not open it the list says so (``report.collection.locked``) and a person gives the password
+(``set_password``): it is kept encrypted on the row (``zip_password``, sealed by ``vault`` like every secret, in no
+answer of the API), the zip is listed again with it, and it is sent to the worker each time a member is taken out. A
+password that does not open the zip is not kept.
+
 A file dropped without saying what it is (``route``) is asked of the worker: a known file is filed under its section and
 source, a zip is a collection, anything else is refused with a sentence (and kept nowhere).
 """
@@ -45,6 +51,7 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from .. import archive, work
+from ..core import vault
 from ..core.config import settings
 from ..core.db import SessionLocal
 from ..core.models import EvidenceMember, EvidenceSource
@@ -211,10 +218,32 @@ def work_of(db: OrmSession, row: EvidenceSource) -> dict[str, Any] | None:
     return work.describe(db, kind[row.state], row.id)
 
 
-def fetch(zip_sha256: str, sha256: str, path: str, limit: int) -> bytes:
+PASSWORD_MAX = 256
+WRONG_PASSWORD = "The password does not open this collection"  # noqa: S105 - a sentence, not a password
+
+
+def password_of(row: EvidenceSource | None) -> str | None:
+    """The password kept for the zip of a collection, or None (none was given, or the key of the server changed)."""
+    if row is None or not row.zip_password:
+        return None
+    return vault.decrypt(row.zip_password)
+
+
+def set_password(db: OrmSession, row: EvidenceSource, password: str) -> None:
+    """Keep the password of a collection and list it again with it. The caller commits, then calls
+    ``start_unpack``."""
+    row.zip_password = vault.encrypt(password)
+    again(db, row)
+
+
+def _with_password(body: dict[str, Any], password: str | None) -> dict[str, Any]:
+    return {**body, "password": password} if password else body
+
+
+def fetch(zip_sha256: str, sha256: str, path: str, limit: int, password: str | None = None) -> bytes:
     """One member of a collection, whole, in memory, at most ``limit`` bytes (a program to analyse). Raises
     ``CollectionError``."""
-    body = {"sha256": sha256, "path": path, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}
+    body = _with_password({"sha256": sha256, "path": path, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}, password)
     try:
         with _post("/member", zip_sha256, body, MEMBER_TIMEOUT) as response:
             data = response.read(limit + 1)
@@ -250,7 +279,8 @@ def unpack(source_id: str, claim: work.Claim | None = None) -> None:
         row.error = None
         db.commit()
         incident_id, sha256, file_name = row.incident_id, row.sha256, row.file_name
-    body = {"fileName": file_name, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}
+        password = password_of(row)
+    body = _with_password({"fileName": file_name, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}, password)
     job = watching.job_name(UNPACK_WORK, source_id, getattr(claim, "attempts", 1) or 1)
     began = time.monotonic()
     report = parse.Report()
@@ -306,6 +336,10 @@ def unpack(source_id: str, claim: work.Claim | None = None) -> None:
                 claim.failed = True  # type: ignore[attr-defined]
             return
         counts = _summary(ended, sizes)
+        if password and not ended.get("given"):
+            # The password that was given is not the one of this zip: it is not kept, and the list says so.
+            row.zip_password = None
+            counts["wrongPassword"] = bool(ended.get("locked"))
         lost = sum(held["count"] for reason, held in report.reasons.items() if not reason.startswith(KNOWN_NOT_READ))
         row.state, row.error, row.parsed_at = "listed", None, now_iso()
         row.parser, row.parser_version = "unpack", "1"
@@ -316,7 +350,8 @@ def unpack(source_id: str, claim: work.Claim | None = None) -> None:
         if ended.get("stopped"):
             report.note({"reason": "the unpacking was cut", "count": 1, "detail": str(ended["stopped"])})
         if ended.get("password"):
-            report.note({"reason": "opened with the password infected", "count": 1})
+            which = "the password that was given" if ended.get("given") else "the password infected"
+            report.note({"reason": f"opened with {which}", "count": 1})
         row.report = {**report.out(True, round(time.monotonic() - began, 1)), "collection": counts}
         row.seen_by, row.seen_at, row.seen_note = None, None, ""
         from .. import war_room
@@ -343,6 +378,9 @@ def _summary(ended: dict[str, Any], sizes: dict[str, int]) -> dict[str, Any]:
         "executables": number("executables"),
         "stopped": str(ended.get("stopped") or "") or None,
         "password": bool(ended.get("password")),
+        # Members are encrypted and no password opened them: the screens ask for it.
+        "locked": bool(ended.get("locked")),
+        "wrongPassword": False,
         "limits": ended.get("limits") if isinstance(ended.get("limits"), dict) else {},
         # What importing every member that can be would write to the store (a file once, whatever its copies).
         "importBytes": sum(sizes.values()),
@@ -359,6 +397,8 @@ def sentence_of(row: EvidenceSource, counts: dict[str, Any]) -> str:
         text += f", {counts['executables']} program{'' if counts['executables'] == 1 else 's'} (listed, not imported)"
     if counts["unlisted"]:
         text += f"; {counts['unlisted']} more are not listed ({counts['stopped']})"
+    if counts.get("locked"):
+        return text + ". It is protected by a password: give it to read what it holds."
     return text + ". Choose what to import."
 
 
@@ -417,7 +457,7 @@ def chosen(db: OrmSession, source_id: str, numbers: list[int] | None, kinds: lis
     ]
 
 
-def keep_member(zip_sha256: str, sha256: str, size: int, path: str) -> None:
+def keep_member(zip_sha256: str, sha256: str, size: int, path: str, password: str | None = None) -> None:
     """The original of a member, in the store: taken from the worker (which kept it when it unpacked, or takes it out of
     the zip again), unless the store has it already. Raises ``NoRoom`` or ``CollectionError``."""
     if originals.has(sha256):
@@ -427,7 +467,9 @@ def keep_member(zip_sha256: str, sha256: str, size: int, path: str) -> None:
     except originals.EvidenceError as error:
         raise NoRoom(str(error)) from None
     try:
-        body = {"sha256": sha256, "path": path, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}
+        body = _with_password(
+            {"sha256": sha256, "path": path, "total": settings.COLLECTION_MAX_MB * 1024 * 1024}, password
+        )
         with _post("/member", zip_sha256, body, MEMBER_TIMEOUT) as response:
             originals.keep(iter(lambda: response.read(1024 * 1024), b""), sha256)
     except originals.EvidenceError as error:
@@ -473,6 +515,7 @@ def import_members(source_id: str, claim: work.Claim | None = None) -> None:
             for m in chosen(db, source_id, numbers, kinds)
         ]
         incident_id, zip_sha256, file_name = row.incident_id, row.sha256, row.file_name
+        password = password_of(row)
     counts = {"total": len(todo), "done": 0, "already": 0, "failed": 0, "current": "", "error": None}
     _progress(source_id, **counts)
     stopped = ""
@@ -482,7 +525,7 @@ def import_members(source_id: str, claim: work.Claim | None = None) -> None:
             with SessionLocal() as db:
                 held = imports.is_duplicate(db, incident_id, sha256, name_of(path), {"kind": kind, "source": source})
             if not held:
-                keep_member(zip_sha256, sha256, size, path)
+                keep_member(zip_sha256, sha256, size, path, password)
             with SessionLocal() as db:
                 try:
                     created = imports.accept(

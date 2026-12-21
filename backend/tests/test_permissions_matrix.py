@@ -114,6 +114,7 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("GET", "/api/incidents/{incident_id}/evidence/collections/{source_id}"): ("read",),
     ("POST", "/api/incidents/{incident_id}/evidence/collections/{source_id}/import"): ("write",),
     ("POST", "/api/incidents/{incident_id}/evidence/collections/{source_id}/analyse"): ("write",),
+    ("POST", "/api/incidents/{incident_id}/evidence/collections/{source_id}/password"): ("write",),
     # Archiving (7.0): a closed incident, read-only and out of the lists; the rule is set by whoever may archive.
     ("POST", "/api/incidents/{incident_id}/archive"): ("incidents.archive",),
     ("DELETE", "/api/incidents/{incident_id}/archive"): ("incidents.archive",),
@@ -446,6 +447,7 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/artifacts/files"): ("write",),
     ("POST", "/api/artifacts/mails"): ("write",),
     ("POST", "/api/artifacts/captures"): ("write",),
+    ("POST", "/api/artifacts/archives"): ("write",),
     ("POST", "/api/artifacts/{artifact_id}/attachments/{path}/sample"): ("write",),
     ("POST", "/api/artifacts/{artifact_id}/objects/sample"): ("write",),
     ("POST", "/api/artifacts/{artifact_id}/links"): ("write",),

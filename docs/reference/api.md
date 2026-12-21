@@ -121,6 +121,7 @@ Swagger at `/api/docs` has every route and parameter. These are the ones most sc
 | `POST /api/incidents/{id}/captures` | A packet capture |
 | `POST /api/artifacts/mailboxes` | A mailbox or PST |
 | `GET /api/artifacts` | The registry of everything analysed; `POST /api/artifacts/files`, `/urls` analyse on their own |
+| `POST /api/artifacts/archives` | `write`. Multipart `file` (a zip), optional `incident` and `password`: each file inside is analysed as what it is (e-mail, capture, file) and related to the zip, which is kept. Answers `archive`, `files`, `skipped`, `opened`. A protected zip is tried with `password`, then `infected`; else 422 with `code` `zip_password_required` or `zip_password_wrong`, and nothing is kept |
 | `POST /api/artifacts/{id}/links` | Link an artifact to an incident |
 | `PUT /api/artifacts/{id}/tags`, `…/expiry` | Tags; a date to be deleted |
 | `POST /api/artifacts/export` | Several artifacts in one protected archive |
@@ -309,6 +310,7 @@ A zip of a KAPE or Velociraptor triage is a source of `kind: collection`. The wo
 | `GET …/collections/{sourceId}?status=&kind=&q=&limit=&cursor=` | The files of the zip (`status`: `all`, `importable`, `imported`, `skipped`, `executables`, `unrecognised`) with the counts of each |
 | `POST …/collections/{sourceId}/import` | `write`. `{ members: [n…] }` or `{ all: true }`, optionally `kinds`: 202 `{ selected }`. 409 when nothing is importable, the zip is not listed yet, it is already importing or there is no room |
 | `POST …/collections/{sourceId}/analyse` | `write`. `{ member }`: send a program of the zip to Malware Analysis |
+| `POST …/collections/{sourceId}/password` | `write`. `{ password }`: the password of an encrypted zip. It is kept sealed with the collection, in no answer, and the zip is listed again with it: 202. A password that does not open the zip is not kept (`report.collection.wrongPassword`). 409 while the collection is listed or imported |
 
 ### Uploads in parts
 

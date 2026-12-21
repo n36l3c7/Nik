@@ -32,7 +32,7 @@ def sources(db: OrmSession, incident_id: str) -> list[dict[str, Any]]:
     """Every file of the incident, oldest first, with its counts and its reading. The parse report is
     read only for a file that was read in part, failed or imported before 7.0: it holds the reasons and
     the hash 6.x noted."""
-    columns = [c for c in EvidenceSource.__table__.columns if c.name != "report"]
+    columns = [c for c in EvidenceSource.__table__.columns if c.name not in ("report", "zip_password")]
     rows = db.execute(
         select(*columns)
         .where(EvidenceSource.incident_id == incident_id)

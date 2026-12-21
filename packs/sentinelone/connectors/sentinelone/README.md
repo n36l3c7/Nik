@@ -102,6 +102,50 @@ refused whatever the field says.
    are sent with the request, which is what a link that carries its own signature wants;
 3. `nik.unpack-artifact` on the artifact it kept, when it is an archive.
 
+## The playbook: browser histories of an endpoint
+
+The pack brings one playbook, **Browser histories of an endpoint**. It arrives off; it is run by hand on an
+incident (**Run a playbook**), and does this:
+
+1. It reads the agent: the one the incident names (a threat brought in from the console names its endpoint and
+   its agent), or the one given as `agent_id`. An incident that names none, with none given, gets a note that
+   says so and nothing is asked of the console.
+2. It has the agent upload ten files in one request (`fetch-agent-files`): the places where the browsers of that
+   system keep their history, in the folder of the user. **A person is asked first**, as for every command that
+   changes the outside.
+3. Each file of the archive becomes **browser evidence** of the incident (`nik.add-evidence`), under the browser
+   and the profile its path says, and a note says how many were fetched and added.
+
+| Input | |
+| --- | --- |
+| `password` | Required. The archive is protected with it: 10 characters or more, with upper and lower case letters, digits and symbols. It is in no record of the run but the inputs of its start. |
+| `agent_id` | The id of the agent, when the incident names none or another endpoint is wanted. |
+| `user` | The folder of the user whose browsers are read (`anna`). Empty, it is who logged on last, without the domain. |
+| `extra_paths` | Other files to fetch, by their full path (10 at most), in a second request: the `places.sqlite` of a Firefox profile, a fourth profile of Chrome. |
+
+| System | The ten places |
+| --- | --- |
+| Windows | Chrome and Edge (`Default`, `Profile 1`, `Profile 2`), Brave (`Default`, `Profile 1`), Opera (`Opera Stable`, with and without `Default`) |
+| macOS | Chrome (`Default`, `Profile 1`, `Profile 2`), Edge (`Default`, `Profile 1`), Brave (`Default`, `Profile 1`), Opera (with and without `Default`), Safari (`History.db`) |
+| Linux | Chrome (`Default`, `Profile 1`), Chromium (`Default`, `Profile 1`), Edge (`Default`, `Profile 1`), Brave (`Default`, `Profile 1`), Opera (with and without `Default`) |
+
+What it cannot do, because of what the console's fetch is:
+
+- **No folder is listed and no wildcard is followed**: only these places are tried. The profile of Firefox has
+  a name of its own on every endpoint (`ab12cd34.default-release`), so its `places.sqlite` is fetched only when
+  its path is given in `extra_paths`. So is a profile beyond the ones above, or the folder of a second user
+  (run the playbook again with another `user`).
+- **10 files and 10 MB in one request.** A history larger than that is not uploaded: fetch it alone with
+  `extra_paths`, or take it with a forensic collection.
+- **The folder is the name of the user.** A Windows profile folder that is not named as the account
+  (`anna.CORP`) is given as `user`.
+- A browser that is running keeps its newest rows in a file beside the database (`History-journal`, `-wal`),
+  which is not fetched: the evidence says so when the database is in that mode.
+
+Like the commands it uses, the playbook was written from the reference and tried against a console that answers
+as the reference says, not against a real one. What a real agent does with a path that does not exist (leaves
+it out, or refuses the request) is the first thing to look at when it is tried.
+
 ## What a threat comes in as
 
 Fetching asks for the threats created since the last cycle, oldest first (`createdAt__gte`, `sortBy=createdAt`),
@@ -437,7 +481,7 @@ Only commands of this connector are used:
 | --- | --- | --- |
 | In | the threat is read again every two minutes; its **incident status** becomes the status of the incident and its **analyst verdict** the close reason | `get-threats` by id (`GET /threats`) |
 | In | the **notes** of the threat become notes of the War Room, signed by who wrote them | `get-threat-notes` (`GET /threats/{id}/notes`) |
-| In | while the incident is closed, the last note a **person** wrote becomes its close notes (new in 1.3, needs Nik 6.11) | the same notes |
+| In | while the incident is closed, the **last note** of the threat becomes its close notes, whoever wrote it (1.4; in 1.3 the notes of automations were skipped) | the same notes |
 | Out | the status of the incident and its close reason are written as the incident status and the analyst verdict, in one request | `set-threat-incident` (`POST /threats/incident`) |
 | Out | a note tagged `mirror` becomes a note of the threat | `add-note` (`POST /threats/notes`) |
 
@@ -455,9 +499,13 @@ Things to know:
   edits. Setting the status twice leaves the threat as setting it once, so an update cut by a restart is sent
   again; a note is never sent twice.
 - A threat that is not in the console any more is said once on the incident and read no more.
-- The console keeps the note written on resolving as one more note of the threat. The instance field **Note authors
-  that are automations** (Hyperautomation when empty) names the authors whose notes are not taken as close notes;
-  separate several with commas. With only such notes, the close notes stay empty. Close notes written in Nik stay.
+- Every note of the threat comes in as a note of the War Room, signed by who wrote it there, a person or an
+  automation (Hyperautomation). While the incident is closed, the last of them is its close notes: what the
+  analyst wrote on resolving, or what the automation that resolved the threat said (a hash already on the
+  blocklist, a ticket already open). Until 1.3 the notes of automations were skipped, and a threat an automation
+  resolved came in with no close notes; the instance field **Note authors that are automations** is gone. A
+  note Nik itself sent is not taken back as close notes, and close notes a person wrote in Nik stay. A threat
+  with no note has no close notes.
 - With these mappers, a threat that is already in progress or resolved when it is fetched makes an incident that
   starts in progress or closed.
 - The token needs what `set-threat-incident` and `add-note` need to mirror out; viewing is enough to mirror in.

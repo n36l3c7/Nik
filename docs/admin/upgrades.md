@@ -182,6 +182,15 @@ Rarely needed, in an override of the `forensics` service: `FORENSICS_JOB_SECONDS
 
 More: [Try a release on a copy](try-on-a-copy.md), [Backups](backups.md), [Keys and secrets](secrets.md), [the host evidence guide](../guide/host.md) and the [Changelog](../changelog.md).
 
+### Upgrading to 7.1.0 {#upgrading-to-710}
+
+`git pull`, then `docker compose up -d --build`. One migration, `0060_zip_password`: it adds one empty column, so the snapshot and the rehearsal of [What happens at start](#what-happens-at-start) run before it, as at every migration. Nothing to set.
+
+- The `forensics` image is built again: it has a new library (`pyzipper`), which opens collections encrypted with AES. `--build` does it.
+- A zip sent anywhere is now asked about (unzip it, host evidence, or the zip whole). Nothing that is already imported changes.
+- The password of an encrypted collection is kept with it, encrypted with `SECRET_KEY` like every other secret: a server whose key changes asks for it again.
+- The SentinelOne EDR pack goes to 1.4.0 and asks for Nik 7.0: update it from **Content packs**. It brings the playbook **Browser histories of an endpoint**, which arrives off. The instance field **Note authors that are automations** is gone: the close notes of a mirrored threat are its last note, whoever wrote it. Close notes written in Nik stay.
+
 ### Upgrading to 6.11.0 {#upgrading-to-6110}
 
 `git pull`, then `docker compose up -d --build`. No migration, nothing to set.

@@ -15,11 +15,22 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.orm import Session as OrmSession
 
-from .. import analysis_links, archive, artifact_convert, artifact_expiry, artifact_transfer, artifacts, query, urlscan
+from .. import (
+    analysis_links,
+    archive,
+    artifact_convert,
+    artifact_expiry,
+    artifact_transfer,
+    artifacts,
+    query,
+    unpack,
+    urlscan,
+)
 from ..core import audit
 from ..core.config import settings
 from ..core.db import after_commit, get_db
@@ -38,6 +49,7 @@ from ..core.models import (
 from ..core.security import Principal, admin_principal, now_iso, reader_principal, writer_principal
 from ..evidence import originals
 from ..network import service as captures
+from ..network import store as capture_store
 from ..workers import previews
 from . import mails as mail_routes
 from . import network as capture_routes
@@ -262,6 +274,110 @@ async def analyse_capture(
     archive.guard(target)
     capture = await capture_routes.store_capture(db, target, file, keylog, caller, background_tasks)
     return _one(db, _artifact_or_404(db, artifacts.artifact_id("pcap", capture.id)))
+
+
+# --------------------------------------------------------------------------- #
+# A zip, unzipped: each file inside analysed as what it is                    #
+# --------------------------------------------------------------------------- #
+_MAIL_NAMES = (".eml", ".msg")
+
+
+def _refused_archive(error: unpack.UnpackError) -> JSONResponse:
+    """What is answered for a zip that was not unpacked. ``code`` says when a password would change that
+    (``zip_password_required``, ``zip_password_wrong``): the page asks for it and sends the file again."""
+    said: dict[str, Any] = {"detail": error.message}
+    if error.reason:
+        said["code"] = f"zip_{error.reason}"
+    return JSONResponse(status_code=422, content=said)
+
+
+@router.post("/artifacts/archives", status_code=status.HTTP_201_CREATED)
+async def analyse_archive(
+    file: UploadFile = File(..., description="A zip archive, plain or protected by a password."),
+    incident: Optional[str] = Form(None, description="Incident to link what it holds to (optional)."),
+    password: Optional[str] = Form(None, max_length=256, description="The password of the zip, when it has one."),
+    caller: Principal = Depends(writer_principal),
+    db: OrmSession = Depends(get_db),
+    background_tasks: BackgroundTasks = None,
+):
+    """Unzip an archive and analyse each file inside as what it is: an e-mail (``.eml``, ``.msg``), a packet capture
+    (pcap, pcapng) or a file for Malware Analysis. Nothing is run or opened, and no name in the archive is used as a
+    path. The zip itself is kept as a file artifact and every file taken out of it is related to it ("unpacked").
+
+    A protected zip (ZipCrypto or AES) is tried with ``password``, then with ``infected``. When neither opens it
+    nothing is kept and the answer is 422 with ``code`` ``zip_password_required`` or ``zip_password_wrong``. The
+    password is used for this request and kept nowhere. At most 200 files, each and all together within the limit
+    of an upload. Answers ``archive`` (the artifact of the zip), ``files`` (``name``, ``kind``, ``artifact``),
+    ``skipped`` (``name``, ``reason``) and ``opened`` (``none``, ``given`` or ``usual``)."""
+    target = _incident_or_404(db, incident)
+    archive.guard(target)
+    data = await file.read()
+    limit = settings.SAMPLE_MAX_MB * 1024 * 1024
+    if not data:
+        raise HTTPException(status_code=400, detail="The file is empty.")
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"The file exceeds the {settings.SAMPLE_MAX_MB} MB sample limit.")
+    try:
+        found, opened = await run_in_threadpool(unpack.open_with, data, password or "", limit=limit)
+    except unpack.UnpackError as error:
+        return _refused_archive(error)
+    name = file.filename or "archive.zip"
+    whole, _ref = await run_in_threadpool(sample_routes.store_sample, db, target, data, name, caller, background_tasks)
+    parent = artifacts.artifact_id("file", whole.sha256)
+    origin = f"zip {name}"[:300]
+    files: list[dict[str, Any]] = []
+    skipped = list(found.skipped)
+    for member in found.members:
+        inside = unpack.file_name(member.name) or "file"
+        target = _incident_or_404(db, incident)  # read again: each file that is kept commits
+        try:
+            if capture_store.capture_format(member.data[: capture_routes.CHUNK]) is not None:
+                capture = await run_in_threadpool(
+                    capture_routes.keep_capture, db, target, member.data, inside, caller.actor, background_tasks, origin
+                )
+                kind, made = "capture", artifacts.artifact_id("pcap", capture.id)
+            elif inside.lower().endswith(_MAIL_NAMES):
+                try:
+                    mail, _ref = await mail_routes.store_mail(db, target, member.data, inside, caller, background_tasks)
+                    kind, made = "mail", artifacts.artifact_id("mail", mail.sha256)
+                except HTTPException as error:
+                    if error.status_code != 422:
+                        raise
+                    # Named like a message and not one: it is a file like the others.
+                    db.rollback()
+                    target = _incident_or_404(db, incident)
+                    sample, _ref = await run_in_threadpool(
+                        sample_routes.store_sample, db, target, member.data, inside, caller, background_tasks, origin
+                    )
+                    kind, made = "file", artifacts.artifact_id("file", sample.sha256)
+            else:
+                sample, _ref = await run_in_threadpool(
+                    sample_routes.store_sample, db, target, member.data, inside, caller, background_tasks, origin
+                )
+                kind, made = "file", artifacts.artifact_id("file", sample.sha256)
+        except HTTPException as error:
+            db.rollback()
+            if len(skipped) < unpack.SKIPPED_MAX:
+                skipped.append({"name": member.name, "reason": str(error.detail)[:300]})
+            continue
+        if db.get(Artifact, made) is not None:
+            artifacts.relate(db, parent, made, "unpacked")
+        db.commit()
+        files.append({"name": member.name, "kind": kind, "artifact": made})
+    _audit(
+        db,
+        caller,
+        "artifact.unpack",
+        f"Unzipped {name} ({whole.sha256[:12]}…): {len(files)} file(s) taken out, {len(skipped)} left",
+        _incident_or_404(db, incident),
+    )
+    db.commit()
+    return {
+        "archive": _one(db, _artifact_or_404(db, parent)),
+        "files": files,
+        "skipped": skipped,
+        "opened": opened,
+    }
 
 
 # --------------------------------------------------------------------------- #

@@ -21,3 +21,7 @@ olefile==0.47
 # Prefetch (libscca) and ESE databases such as SRUDB.dat (libesedb): libyal bindings, LGPL-3.0, imported and never changed.
 libscca-python==20260527
 libesedb-python==20260704
+
+# Collections encrypted with AES (WinZip, 7-Zip): the standard library lists them and cannot open them. pyzipper is a
+# fork of its zipfile (MIT) and takes AES from pycryptodomex (BSD-2-Clause / public domain). The same pin as the backend.
+pyzipper>=0.4.0,<0.5

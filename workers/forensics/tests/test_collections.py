@@ -410,10 +410,55 @@ def test_a_zip_encrypted_with_the_password_of_malware_archives_is_opened(tmp_pat
     )
     members, end = run(archive, tmp_path)
     assert end["password"] is True and members[0]["sha256"] == hashlib.sha256(b"whoami\nnet user\n").hexdigest()
+    assert end["given"] is False and end["locked"] is False
     assert members[0]["source"] == "powershell" and members[0]["kept"]
     wrong = crypt_zip(tmp_path / "other.zip", "a.txt", b"data", b"another password")
     members, end = run(wrong, tmp_path)
-    assert end["password"] is False and "encrypted" in members[0]["skip"]
+    assert end["password"] is False and end["locked"] is True and "encrypted" in members[0]["skip"]
+
+
+def test_the_password_the_caller_gives_opens_a_zip_and_a_wrong_one_leaves_it_locked(tmp_path, monkeypatch):
+    archive = crypt_zip(tmp_path / "own.zip", "C/Users/bob/ConsoleHost_history.txt", b"whoami\n", b"s3cret pass")
+    monkeypatch.setenv("NIK_ZIP_PASSWORD", "s3cret pass")
+    members, end = run(archive, tmp_path)
+    assert end["password"] is True and end["given"] is True and end["locked"] is False
+    assert members[0]["sha256"] == hashlib.sha256(b"whoami\n").hexdigest() and members[0]["kept"]
+    # The job took it out of its environment: nothing it starts after has it.
+    assert "NIK_ZIP_PASSWORD" not in os.environ
+    monkeypatch.setenv("NIK_ZIP_PASSWORD", "not this one")
+    members, end = run(archive, tmp_path)
+    assert end["password"] is False and end["locked"] is True and "password is not known" in members[0]["skip"]
+    # ``infected`` is still tried after a password that does not open.
+    usual = crypt_zip(tmp_path / "usual.zip", "a.txt", b"data", b"infected")
+    monkeypatch.setenv("NIK_ZIP_PASSWORD", "not this one")
+    members, end = run(usual, tmp_path)
+    assert end["password"] is True and end["given"] is False and members[0]["sha256"]
+
+
+def aes_zip(path, members: dict, password: bytes) -> str:
+    import pyzipper
+
+    with pyzipper.AESZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, encryption=pyzipper.WZ_AES) as archive:
+        archive.setpassword(password)
+        for name, data in members.items():
+            archive.writestr(name, data)
+    return str(path)
+
+
+def test_a_zip_encrypted_with_aes_is_opened_with_its_password(tmp_path, monkeypatch):
+    archive = aes_zip(tmp_path / "aes.zip", {PS_HISTORY: b"whoami\n", "notes/readme.txt": b"hello"}, b"Tr1age!")
+    members, end = run(archive, tmp_path)
+    assert end["locked"] is True and end["password"] is False and end["recognised"] == 0
+    assert all("password is not known" in member["skip"] for member in members)
+    monkeypatch.setenv("NIK_ZIP_PASSWORD", "Tr1age!")
+    members, end = run(archive, tmp_path)
+    assert end["password"] is True and end["given"] is True and end["locked"] is False
+    history = next(member for member in members if member["path"] == PS_HISTORY)
+    assert history["sha256"] == hashlib.sha256(b"whoami\n").hexdigest() and history["source"] == "powershell"
+    assert f"{history['sha256']}.bin" in files_of(tmp_path)
+    usual = aes_zip(tmp_path / "usual-aes.zip", {PS_HISTORY: b"dir\n"}, b"infected")
+    members, end = run(usual, tmp_path)
+    assert end["password"] is True and end["given"] is False and members[0]["kept"]
 
 
 def test_an_archive_inside_the_collection_is_listed_and_not_opened(tmp_path):
@@ -647,6 +692,24 @@ def test_a_member_is_served_after_the_worker_forgot_it_was_kept(worker, tmp_path
     server.GIVEN.drop(history["sha256"] + ".bin")
     status, served = call(base, "POST", "/member", {"sha256": history["sha256"], "path": history["path"], "name": name})
     assert status == 200 and served == content[PS_HISTORY]
+
+
+def test_a_password_sent_over_http_opens_the_zip_and_its_members(worker, tmp_path):
+    _server, base = worker
+    archive = aes_zip(tmp_path / "locked.zip", {PS_HISTORY: b"whoami\n", "tools/run.cmd": b"@echo off\r\n"}, b"Tr1age!")
+    name = give(base, open(archive, "rb").read())
+    end = lines_of(call(base, "POST", "/unpack", {"name": name})[1])[-1]
+    assert end["locked"] is True and end["password"] is False
+    lines = lines_of(call(base, "POST", "/unpack", {"name": name, "password": "Tr1age!"})[1])
+    assert lines[-1]["password"] is True and lines[-1]["given"] is True and lines[-1]["locked"] is False
+    cmd = next(line for line in lines if line["t"] == "member" and line["path"] == "tools/run.cmd")
+    assert cmd["executable"] and not cmd["kept"]
+    asked = {"sha256": cmd["sha256"], "path": cmd["path"], "name": name}
+    status, served = call(base, "POST", "/member", {**asked, "password": "Tr1age!"})
+    assert status == 200 and served == b"@echo off\r\n"
+    assert call(base, "POST", "/member", asked)[0] == 404  # without the password the member cannot be read
+    assert call(base, "POST", "/unpack", {"name": name, "password": "x" * 300})[0] == 400
+    assert call(base, "POST", "/member", {**asked, "password": 7})[0] == 400
 
 
 def test_a_zip_that_is_not_one_is_answered_in_the_last_line(worker, tmp_path):

@@ -11,7 +11,13 @@ archive, a file no parser reads). The answer is one JSON object per line:
 
     {"t": "member", "n", "path", "size", "sha256", "kind", "source", "parser", "executable", "kept",
      "host", "username", "profile", "skip"}                       ``skip``: the reason it was not read, when it was not
-    {"t": "end", "members", "bytes", "recognised", "skipped", "executables", "unlisted", "password", "stopped", "error"}
+    {"t": "end", "members", "bytes", "recognised", "skipped", "executables", "unlisted", "password", "given",
+     "locked", "stopped", "error"}
+
+``password``: a password opened the encrypted members, ``given`` when it is the one the caller gave (and not
+``infected``, which is tried after it); ``locked``: members are encrypted and no password opened them. The password
+the caller gives is never an argument (the arguments of a process can be read by any other): it comes in the
+environment, as ``NIK_ZIP_PASSWORD``.
 
 ``member``: one member by its path and SHA-256, written to the file ``out`` (a program that is listed and not kept,
 fetched when someone asks to analyse it). Exit 0, 4 when the zip has no such member, 2 when it is not a zip.
@@ -52,6 +58,11 @@ def limits(member_max: int) -> None:
             resource.setrlimit(what, (wanted, hard if hard != resource.RLIM_INFINITY else wanted))
         except (ValueError, OSError):
             continue
+
+
+def given_password() -> str | None:
+    """The password the caller gave for this zip, taken out of the environment so that nothing started later has it."""
+    return os.environ.pop("NIK_ZIP_PASSWORD", None) or None
 
 
 class Said:
@@ -143,6 +154,8 @@ def list_members(path: str, request: dict, say: Said) -> int:
         "executables": 0,
         "unlisted": 0,
         "password": False,
+        "given": False,
+        "locked": False,
         "stopped": None,
         "error": None,
         "limits": {"total": total_cap, "member": member_max, "members": max_members},
@@ -161,7 +174,9 @@ def list_members(path: str, request: dict, say: Said) -> int:
             say(ending)
             return 3
         members = archive.members()
-        ending["password"] = archive.try_password(members)
+        ending["password"] = archive.try_password(members, given_password())
+        ending["given"] = archive.given
+        ending["locked"] = archive.encrypted(members) and not archive.password
         held = os.path.join(scratch, "member")
         total = 0
         stopped = False
@@ -192,11 +207,7 @@ def list_members(path: str, request: dict, say: Said) -> int:
             if reason is None and triage.is_symlink(info):
                 reason = "it is a symbolic link (it is never followed)"
             if reason is None and info.flag_bits & 0x1 and not archive.password:
-                reason = (
-                    "it is encrypted with AES, which the worker cannot open"
-                    if info.compress_type == 99
-                    else "it is encrypted and the password is not known"
-                )
+                reason = "it is encrypted and the password is not known"
             if reason is None and info.file_size > member_max:
                 reason = f"it is larger than the {member_max >> 30} GiB a member may be"
             if (
@@ -279,7 +290,7 @@ def one_member(path: str, request: dict, say: Said) -> int:
         say({"detail": "This is not a zip the worker can open"})
         return 2
     try:
-        archive.try_password(archive.members())
+        archive.try_password(archive.members(), given_password())
         for info in archive.members():
             if triage.display_name(info) != wanted or info.file_size > cap:
                 continue

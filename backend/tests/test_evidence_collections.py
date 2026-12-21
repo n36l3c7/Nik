@@ -44,6 +44,7 @@ class FakeWorker:
         self.known: dict[str, dict[str, Any]] = {}  # the sha256 of a bare file -> what /recognise says
         self.content: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.passwords: dict[str, str] = {}  # the sha256 of an encrypted zip -> the password that opens it
 
     def zip(self, data: bytes, members: list[dict[str, Any]], **end: Any) -> str:
         digest = sha(data)
@@ -58,6 +59,13 @@ class FakeWorker:
         if route == "/unpack":
             held = self.zips[sha256]
             listed = 0
+            lock = self.passwords.get(sha256)
+            opened = lock is None or body.get("password") == lock
+            if not opened:
+                held = [
+                    {"path": m["path"], "data": m["data"], "skip": "it is encrypted and the password is not known"}
+                    for m in held
+                ]
             for number, member in enumerate(held):
                 yield {
                     "t": "member",
@@ -84,7 +92,9 @@ class FakeWorker:
                 "skipped": sum(1 for m in held if m.get("skip")),
                 "executables": sum(1 for m in held if m.get("executable")),
                 "unlisted": 0,
-                "password": False,
+                "password": lock is not None and opened,
+                "given": lock is not None and opened,
+                "locked": not opened,
                 "stopped": None,
                 "error": None,
                 **self.ends[sha256],
@@ -125,6 +135,8 @@ class FakeWorker:
             yield io.BytesIO(json.dumps(said).encode())
         elif route == "/member":
             data = self.content.get(body["sha256"])
+            if sha256 in self.passwords and body.get("password") != self.passwords[sha256]:
+                data = None
             if data is None:
                 import urllib.error
 
@@ -820,3 +832,100 @@ def test_a_record_of_another_section_and_source_than_its_file_is_kept_as_such(wo
         "edge.history": 1,
         "plaso.jsonl": 2,
     }
+
+
+# --------------------------------------------------------------------------- #
+# An encrypted collection                                                     #
+# --------------------------------------------------------------------------- #
+def test_an_encrypted_collection_asks_for_its_password_and_keeps_it_sealed(world, admin):
+    client, key, worker = world
+    # Files of this test alone: the store has none of them, so each is taken out of the zip when it is imported.
+    data = b"PK\x03\x04 a protected collection of the test"
+    members = [
+        {
+            "path": PS,
+            "data": b"hostname\nipconfig /all\n",
+            "kind": "commands",
+            "source": "powershell",
+            "parser": "history",
+        },
+        {
+            "path": "C/Users/eve/.bash_history",
+            "data": b"id\nuname -a\n",
+            "kind": "commands",
+            "source": "bash",
+            "parser": "history",
+        },
+        {
+            "path": "C/Users/eve/.zsh_history",
+            "data": b"ls -la\npwd\n",
+            "kind": "commands",
+            "source": "zsh",
+            "parser": "history",
+        },
+        {"path": "C/tools/run.exe", "data": b"MZ a program of the protected zip, never run", "executable": True},
+    ]
+    digest = worker.zip(data, members)
+    worker.known[digest] = {"container": "zip", "kind": "collection", "source": "collection.zip"}
+    worker.passwords[digest] = "Tr1age pass"
+    answer = send(client, key, data, "locked.zip", {"kind": "collection"})
+    source_id = answer["sourceId"]
+    base = f"/api/incidents/co1/evidence/collections/{source_id}"
+    shown = members_of(client, key, source_id)
+    held = shown["collection"]["report"]["collection"]
+    assert held["locked"] is True and held["recognised"] == 0 and shown["collection"]["hasPassword"] is False
+    assert all(member["skip"] for member in shown["members"])
+    room = client.get("/api/incidents/co1/war-room", headers=key).text
+    assert "protected by a password" in room
+
+    # A password that does not open it is not kept, and the list says so.
+    wrong = client.post(f"{base}/password", headers=key, json={"password": "not this"})
+    assert wrong.status_code == 202, wrong.text
+    shown = members_of(client, key, source_id)
+    held = shown["collection"]["report"]["collection"]
+    assert held["locked"] is True and held["wrongPassword"] is True and shown["collection"]["hasPassword"] is False
+    with SessionLocal() as db:
+        assert db.get(EvidenceSource, source_id).zip_password is None
+
+    given = client.post(f"{base}/password", headers=key, json={"password": "Tr1age pass"})
+    assert given.status_code == 202 and "Tr1age pass" not in given.text
+    shown = members_of(client, key, source_id)
+    held = shown["collection"]["report"]["collection"]
+    assert held["locked"] is False and held["password"] is True and held["recognised"] == 3
+    assert shown["collection"]["hasPassword"] is True and "Tr1age pass" not in json.dumps(shown)
+    with SessionLocal() as db:
+        sealed = db.get(EvidenceSource, source_id).zip_password
+        assert sealed and "Tr1age pass" not in sealed
+        assert "opened with the password that was given" in json.dumps(db.get(EvidenceSource, source_id).report)
+    # No list of the sources and no audit line holds it.
+    assert "Tr1age pass" not in client.get("/api/incidents/co1/evidence/sources", headers=key).text
+    assert "Tr1age pass" not in admin.get("/api/audit", params={"limit": 50}).text
+
+    # The members chosen are taken out of the zip with the password, and so is a program sent to Malware Analysis.
+    worker.calls.clear()
+    assert client.post(f"{base}/import", headers=key, json={"all": True}).status_code == 202
+    fetched = [body for route, body in worker.calls if route == "/member"]
+    assert fetched and all(body["password"] == "Tr1age pass" for body in fetched)
+    program = next(m for m in members_of(client, key, source_id)["members"] if m["executable"])
+    worker.calls.clear()
+    assert client.post(f"{base}/analyse", headers=key, json={"member": program["n"]}).status_code == 201
+    assert [body["password"] for route, body in worker.calls if route == "/member"] == ["Tr1age pass"]
+
+    # Deleting the collection deletes its row, and the password with it.
+    assert client.delete(f"/api/incidents/co1/evidence/sources/{source_id}", headers=key).status_code in (200, 204)
+    with SessionLocal() as db:
+        assert db.get(EvidenceSource, source_id) is None
+
+
+def test_the_password_of_a_collection_is_refused_when_it_cannot_be_one_or_the_collection_is_busy(world):
+    client, key, worker = world
+    source_id = listed(client, key, worker)
+    base = f"/api/incidents/co1/evidence/collections/{source_id}/password"
+    assert client.post(base, headers=key, json={"password": ""}).status_code == 422
+    assert client.post(base, headers=key, json={"password": "x" * 300}).status_code == 422
+    assert client.post(base, headers=key, json={"password": "a\x00b"}).status_code == 400
+    with SessionLocal() as db:
+        db.get(EvidenceSource, source_id).state = "importing"
+        db.commit()
+    assert client.post(base, headers=key, json={"password": "x"}).status_code == 409
+    assert client.post(base.replace(source_id, "nothing"), headers=key, json={"password": "x"}).status_code == 404

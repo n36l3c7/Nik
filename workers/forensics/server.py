@@ -142,6 +142,7 @@ GIVEN = given.Given(
     idle=float(os.environ.get("FORENSICS_FILE_IDLE", "900")),
 )
 RULES = rules.RuleSets(os.environ.get("FORENSICS_WORK_DIR", "/work"))
+PASSWORD_MAX = 256  # characters of the password of a zip
 # What a job is started with: nothing of the worker's own environment but what it needs to run.
 _JOB_ENV = (
     "PATH",
@@ -206,8 +207,23 @@ def _parser_names() -> tuple[str, ...]:
     return parsers.NAMES
 
 
-def job_env() -> dict[str, str]:
-    return {name: os.environ[name] for name in _JOB_ENV if name in os.environ}
+def job_env(password: str | None = None) -> dict[str, str]:
+    """``password``: the one a zip is to be tried with. The job reads it here and not in its arguments, which every
+    process of the machine can list."""
+    env = {name: os.environ[name] for name in _JOB_ENV if name in os.environ}
+    if password:
+        env["NIK_ZIP_PASSWORD"] = password
+    return env
+
+
+def password_of(body: dict) -> str | None:
+    """The password a request gives for a zip, or None. Refused (ValueError) when it is not a short text."""
+    password = body.get("password")
+    if password in (None, ""):
+        return None
+    if not isinstance(password, str) or len(password) > PASSWORD_MAX or "\x00" in password:
+        raise ValueError("password")
+    return password
 
 
 def how_it_stopped(code: int, timed_out: bool) -> dict | None:
@@ -564,6 +580,10 @@ class Handler(BaseHTTPRequestHandler):
             GIVEN.make_room(min(total, 8 * os.path.getsize(path) + 1024**3))
         except given.Refused as refused:
             return self._send(refused.status, {"detail": refused.detail})
+        try:
+            password = password_of(body)
+        except ValueError:
+            return self._send(400, {"detail": f"password must be a text of at most {PASSWORD_MAX} characters"})
         base = os.path.join(GIVEN.folder, "unpack")
         os.makedirs(base, exist_ok=True)
         scratch = tempfile.mkdtemp(dir=base)
@@ -583,7 +603,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
 
         try:
-            self._relay([UNPACKER, "list", path, json.dumps(asked)], say, JOB_SECONDS + 60, each=kept)
+            self._relay(
+                [UNPACKER, "list", path, json.dumps(asked)], say, JOB_SECONDS + 60, each=kept, env=job_env(password)
+            )
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 
@@ -618,6 +640,10 @@ class Handler(BaseHTTPRequestHandler):
             total = min(int(body.get("total") or limit), limit)
         except (TypeError, ValueError):
             return self._send(400, {"detail": "total must be a number of bytes"})
+        try:
+            password = password_of(body)
+        except ValueError:
+            return self._send(400, {"detail": f"password must be a text of at most {PASSWORD_MAX} characters"})
         if not _member_slots.acquire(blocking=False):
             return self._send(503, {"detail": "The forensics worker is busy; try again later"})
         base = os.path.join(GIVEN.folder, "unpack")
@@ -630,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
                     [sys.executable, "-I", UNPACKER, "member", zipped, json.dumps(asked)],
                     capture_output=True,
                     timeout=JOB_SECONDS,
-                    env=job_env(),
+                    env=job_env(password),
                     cwd="/",
                     check=False,
                 )
@@ -661,7 +687,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionError):
             self.close_connection = True
 
-    def _relay(self, arguments: list[str], say, seconds: float, each=None) -> None:
+    def _relay(self, arguments: list[str], say, seconds: float, each=None, env: dict[str, str] | None = None) -> None:
         """Run a job and send what it writes as it writes it, in chunks. ``each(line)`` sees each line it wrote.
         What runs is always this interpreter, alone (``-I``): ``arguments`` are the job and what it is given."""
         say("starting")
@@ -670,7 +696,7 @@ class Handler(BaseHTTPRequestHandler):
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             stdin=subprocess.DEVNULL,
-            env=job_env(),
+            env=env if env is not None else job_env(),
             cwd="/",
         )
         timed_out = threading.Event()

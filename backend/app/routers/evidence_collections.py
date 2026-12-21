@@ -3,6 +3,7 @@
     GET  /incidents/{id}/evidence/collections/{source}           the collection and a page of its members
     POST /incidents/{id}/evidence/collections/{source}/import    import the members chosen (in the background)
     POST /incidents/{id}/evidence/collections/{source}/analyse   send a program of the collection to Malware Analysis
+    POST /incidents/{id}/evidence/collections/{source}/password  give the password of its zip and list it again
 
 The collection itself is a source (``GET .../evidence/sources``, kind ``collection``, source ``collection.zip``) that
 came
@@ -41,6 +42,10 @@ class ImportIn(BaseModel):
 
 class AnalyseIn(BaseModel):
     member: int = Field(ge=0)
+
+
+class PasswordIn(BaseModel):
+    password: str = Field(min_length=1, max_length=collections.PASSWORD_MAX)
 
 
 def _incident(db: OrmSession, incident_id: str, *, lock: bool = False) -> Incident:
@@ -173,7 +178,7 @@ def analyse_member(
         raise HTTPException(status_code=413, detail=f"The file exceeds the {settings.SAMPLE_MAX_MB} MB sample limit.")
     path, sha256, zip_sha256, name = member.path, member.sha256, row.sha256, row.file_name
     try:
-        data = collections.fetch(zip_sha256, sha256, path, limit)
+        data = collections.fetch(zip_sha256, sha256, path, limit, collections.password_of(row))
     except collections.CollectionError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
     if hashlib.sha256(data).hexdigest() != sha256:
@@ -193,3 +198,43 @@ def analyse_member(
         "iocs": len(sample.analysis.get("iocs", [])),
         "strings": sample.analysis.get("stringsTotal", 0),
     }
+
+
+@router.post("/{source_id}/password", status_code=202)
+def give_password(
+    incident_id: str,
+    source_id: str,
+    body: PasswordIn,
+    caller: Principal = Depends(writer_principal),
+    db: OrmSession = Depends(get_db),
+):
+    """Give the password of an encrypted collection (``{"password": "..."}``): it is kept encrypted with the
+    collection, never shown again, and the zip is listed again with it in the background (``state`` ``listing``).
+    When it does not open the zip it is not kept, and the list says so (``report.collection.wrongPassword``).
+    Answers the collection. 409 while the collection is being listed or imported."""
+    try:
+        body.password.encode("utf-8")
+        odd = "\x00" in body.password
+    except UnicodeEncodeError:
+        odd = True
+    if odd:
+        raise HTTPException(status_code=400, detail="The password holds a character a zip cannot have")
+    incident = _incident(db, incident_id, lock=True)
+    row = _collection(db, incident_id, source_id)
+    if row.state in ("listing", "importing"):
+        raise HTTPException(status_code=409, detail="This collection is being read: wait for it to end")
+    if not row.sha256 or not originals.has(row.sha256):
+        raise HTTPException(status_code=409, detail="The zip of this collection is no longer in the store")
+    collections.set_password(db, row, body.password)
+    audit.record(
+        db,
+        caller.actor,
+        "evidence.collection",
+        f"Gave the password of {row.file_name} and listed it again",
+        incident,
+        target=row.file_name,
+    )
+    db.commit()
+    collections.start_unpack(source_id)
+    db.refresh(row)
+    return {"collection": _shown(db, row)}

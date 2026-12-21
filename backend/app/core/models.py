@@ -2215,6 +2215,9 @@ class EvidenceSource(Base):
     # The file's own last-modified time as the browser saw it (ms since the epoch): the syslog parser takes the year
     # of lines that carry none from it, not from the date the file reached the worker.
     file_time: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    # A collection: the password a person gave for its zip, encrypted with the key of the server (``vault``). No
+    # answer of the API holds it; it goes with the row.
+    zip_password: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
 class EvidenceRecord(Base):

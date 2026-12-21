@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-21
+
+### Added
+
+- **SentinelOne EDR 1.4.0: a playbook that fetches the browser histories of
+  an endpoint.** Run by hand on an incident, it reads the agent the incident
+  names (or the one given), has it upload the history files of Chrome, Edge,
+  Brave, Opera and Safari from the places they are kept on Windows, macOS
+  and Linux (ten files in one request, after a person said yes), and adds
+  each file as browser evidence under its browser and profile. It asks for
+  the password of the archive, and optionally the agent, the user and other
+  paths (the `places.sqlite` of a Firefox profile). The pack now asks for
+  Nik 7.0.
+
+- **A zip is asked about.** Wherever a zip is sent (dropped or pasted on
+  any page, "New analysis", Malware Analysis, the pages of host evidence),
+  Nik asks what it is: **Unzip** (each file inside is analysed as what it
+  is, an e-mail, a packet capture or a file for Malware Analysis; the zip
+  is kept and its files are related to it; `POST /api/artifacts/archives`),
+  **Host evidence** (a collection to choose files from) or **Keep the zip
+  whole** (a sample, as before). The answer that fits the page is chosen
+  beforehand; "Import a collection…" asks nothing.
+- **Protected zips, AES included.** A protected zip is tried with the
+  password `infected`, and Nik asks for the password only when that does
+  not open it. "Unzip" uses it once and keeps nothing. A collection keeps
+  it encrypted on the server with the key of the server (migration
+  `0060_zip_password`), because the files chosen later are taken out of
+  the zip with it: it is in no answer, no export and no log, and goes with
+  the collection. The forensics worker now opens collections encrypted
+  with AES (WinZip, 7-Zip), which it used to skip, and takes the password
+  through the environment of the job, never its arguments. Rebuild the
+  `forensics` image: it has a new dependency (`pyzipper`).
+
+### Changed
+
+- **SentinelOne EDR 1.4.0: the close notes of a mirrored threat are its last
+  note, whoever wrote it.** Until now the notes of automations
+  (Hyperautomation) were skipped, so a threat an automation resolved, with
+  its reason in a note of its own, came in with no close notes. Every note
+  still comes in as a note of the War Room. The instance field **Note
+  authors that are automations** is gone; close notes a person wrote in Nik
+  stay, and a note Nik sent is not taken back. `automations` remains in the
+  connector format for a connector that wants it.
+
 ## [7.0.0] - 2026-12-04
 
 The files of host evidence are kept as they were given and are read on
@@ -4244,7 +4288,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.0.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.1.0...HEAD
+[7.1.0]: https://github.com/n36l3c7/Nik/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/n36l3c7/Nik/compare/v6.11.0...v7.0.0
 [6.11.0]: https://github.com/n36l3c7/Nik/compare/v6.10.2...v6.11.0
 [6.10.2]: https://github.com/n36l3c7/Nik/compare/v6.10.1...v6.10.2

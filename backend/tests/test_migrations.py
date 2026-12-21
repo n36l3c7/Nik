@@ -1928,3 +1928,28 @@ def test_migration_0059_on_a_database_made_by_the_models_downgrades_and_upgrades
     with engine.connect() as conn:
         assert NEW_COLUMNS <= _names(conn, "evidence_processes", "columns")
         assert NEW_INDEXES["evidence_processes"] <= _names(conn, "evidence_processes", "indexes")
+
+
+def test_migration_0060_adds_the_password_of_a_collection_and_takes_it_away_again(tmp_path, monkeypatch):
+    from app.core.db import Base
+
+    engine = sa.create_engine("sqlite:///" + str(tmp_path / "old.db").replace("\\", "/"))
+    Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(sa.text("ALTER TABLE evidence_sources DROP COLUMN zip_password"))  # the table as 0059 left it
+    import app.core.db
+
+    monkeypatch.setattr(app.core.db, "engine", engine)
+    cfg = Config("alembic.ini")
+    command.stamp(cfg, "0059_processes")
+    command.upgrade(cfg, "0060_zip_password")
+    with engine.connect() as conn:
+        assert "zip_password" in _names(conn, "evidence_sources", "columns")
+    command.stamp(cfg, "0059_processes")
+    command.upgrade(cfg, "0060_zip_password")  # again: the column is there, nothing to do
+    command.downgrade(cfg, "0059_processes")
+    with engine.connect() as conn:
+        assert "zip_password" not in _names(conn, "evidence_sources", "columns")
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        assert "zip_password" in _names(conn, "evidence_sources", "columns")

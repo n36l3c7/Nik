@@ -482,3 +482,12 @@ def test_what_a_playbook_of_before_used_still_has_its_name():
     ):
         command = SIEM.command(name)
         assert arguments <= {argument.name for argument in command.arguments} and outputs <= set(command.outputs), name
+
+
+def test_the_close_notes_of_a_mirrored_threat_are_its_last_note_whoever_wrote_it():
+    """On a real console most threats an automation resolves carry only its notes, and the reason is in
+    the last one: no author is skipped, and no field of the instance names any."""
+    comments = EDR.mirror.comments
+    assert comments.close_notes is True and not comments.automations
+    assert comments.author == "{{ item.creator }}" and comments.at == "{{ item.createdAt }}"
+    assert "automation_authors" not in {param.name for param in EDR.configuration}

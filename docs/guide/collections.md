@@ -46,10 +46,20 @@ An executable in a triage is not imported as evidence. It is marked **program**,
 - **An archive inside the collection** is not opened. Unzip it and send the files.
 - **A file too big**: a member over 8 GB, or one that would take the total over the limit, is skipped. A file that expands more than 2000 times is skipped as a bomb. A zip whose members overlap is refused whole.
 - **More than 20,000 members**: the rest are counted and not listed.
-- **A member that is encrypted**. Nik tries the password `infected` when every member uses the old zip encryption. A member encrypted with AES cannot be opened and is skipped.
+- **A member that is encrypted** and that no password opened. See [A collection protected by a password](#a-collection-protected-by-a-password).
 - **A path that goes outside the zip** is never followed: the paths in the zip are only names.
 
 The size of a collection is limited by `COLLECTION_MAX_MB` (20480 MB by default).
+
+### A collection protected by a password
+
+A collection can be encrypted, with the old zip encryption or with AES (WinZip, 7-Zip).
+
+1. Nik tries the password `infected` by itself. When it opens the zip, the list is there as usual and the dialog says *it is encrypted: opened with its password*.
+2. When it does not, every file is listed as **skipped** and the dialog asks: *This collection is protected by a password*. Type it under **Password of the zip** and press **Open the collection**. The zip is listed again with it.
+3. A password that does not open the zip is not kept: the dialog says so and asks again.
+
+The password is kept on the server with the collection, encrypted with the key of the server like every other secret, because the files you choose later, and a program sent to Malware Analysis, are taken out of the zip with it. It is never shown again, no export and no log holds it, and it is deleted with the collection.
 
 ## A Plaso export
 
