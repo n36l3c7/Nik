@@ -9782,7 +9782,7 @@ const dropFile = async (name, bytes) => {
   await page.dispatchEvent('main', 'drop', { dataTransfer: transfer })
 }
 
-test('a zip is asked about: kept whole it is a sample, unzipped its files are analysed, as host evidence it is a collection', async () => {
+test('a zip is asked about: kept whole it is a sample, unzipped its files are analysed, as host evidence it is a collection; a RAR is extracted', async () => {
   test.setTimeout(240_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await openFreshIncidentOf('e2e-s6-zipdrop', 'E2E-ZIPDROP', 'windows')
@@ -9822,6 +9822,32 @@ test('a zip is asked about: kept whole it is a sample, unzipped its files are an
   await expect(samples).toContainText('readme.txt', { timeout: 60_000 })
   await expect(samples).toContainText('second.txt')
   await expect(samples).toContainText('locked.zip')
+
+  // A RAR is asked about too, with "Extract" chosen and no collection to make of it: the forensics worker takes
+  // it apart and each file inside becomes a sample of the incident.
+  await dropFile('notes.rar', fixture('zip/notes.rar'))
+  const rarQuestion = page.getByRole('dialog', { name: 'This is a RAR archive: what should Nik do with it?' })
+  await expect(rarQuestion).toBeVisible()
+  await expect(rarQuestion.getByRole('radio', { name: /^Extract/ })).toBeChecked()
+  await expect(rarQuestion.getByRole('radio', { name: /^Host evidence/ })).toBeDisabled()
+  await shot('rar-question', rarQuestion)
+  await rarQuestion.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'notes.rar extracted: 2 files' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(samples).toContainText('first-note.txt', { timeout: 60_000 })
+  await expect(samples).toContainText('second-note.txt')
+  await expect(samples).toContainText('notes.rar')
+
+  // An archive in an archive is opened down to the last file: a zip that holds a RAR gives the files of the RAR.
+  await dropFile('chain.zip', fixture('zip/chain.zip'))
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'chain.zip unzipped: 3 files; 1 archive inside opened' }),
+  ).toBeVisible({ timeout: 60_000 })
+  await expect(samples).toContainText('beside.txt', { timeout: 60_000 })
+  await expect(samples).toContainText('chain.zip')
 
   // As host evidence: the collection and its list.
   await dropFile('triage.zip', fixture('stage6/triage.zip'))

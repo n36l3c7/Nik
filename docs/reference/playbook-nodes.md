@@ -144,7 +144,7 @@ Nothing is run or opened. A file is passed by reference: an argument `artifact` 
 | --- | --- | --- |
 | **Add a file** · `nik.add-file` | `incident`; `artifact` (and `attachment` for an e-mail), or `content` with `encoding` (text, base64), `name`, `type`, `as` (file, mail) | `artifact`, `kind`, `name`, `type`, `size`, `sha256`, `verdict`, `score`, `tags`, `page`, `linked`, `known` |
 | **Download a file** · `nik.download-file` | `url`, `incident`, `name`, `timeout` (120; 300 at most) | the artifact, `linked`, `status`, `content_type` |
-| **Unpack an archive** · `nik.unpack-artifact` | `artifact` (a zip), `password`, `incident` | `artifact`, `files`, `count`, `skipped` |
+| **Unpack an archive** · `nik.unpack-artifact` | `artifact` (a zip), `password`, `incident` | `artifact`, `files` (the last files: an archive inside, zip or RAR, is opened too), `count`, `skipped` |
 | **Add host evidence** · `nik.add-evidence` | `incident`, `kind` (eventlogs, browser, commands, endpoint), `artifact` or `content`, `browser`, `profile`, `source`, `shell`, `category` | `rows`, `format`, `target` |
 | **Link an artifact** · `nik.link-artifact` | `artifact`, `incident` | `linked` |
 | **Take an artifact out of the incident** · `nik.unlink-artifact` | `artifact`, `incident` | `removed` |

@@ -553,6 +553,48 @@ def test_an_archive_is_kept_as_it_came_and_each_file_inside_it_is_an_artifact_of
     assert SECRET not in str(result.output) and SECRET not in str(result.request)
 
 
+def test_an_archive_an_agent_fetched_with_a_rar_inside_is_opened_down_to_the_last_file(collector, monkeypatch):
+    """What an EDR hands over: its own zip, protected, and inside it the .rar somebody had received."""
+    from app import unpack, unrar
+    from tests.stores import zip_of
+
+    final = {"invoice.js": b"WScript.Echo('the file at the end');\n", "readme.txt": b"read me first\n"}
+    rar = b"Rar!\x1a\x07\x01\x00 the rar somebody received"
+
+    def members(data: bytes, *, limit: int) -> unpack.Unpacked:
+        assert data == rar  # the forensics worker is asked about the RAR, and about nothing else
+        return unpack.Unpacked(members=[unpack.Member(name=name, data=body) for name, body in final.items()])
+
+    monkeypatch.setattr(unrar, "members", members)
+    archive = zip_of({"C/Users/anna/Downloads/invoice.rar": rar, "C/Users/anna/notes.txt": b"beside it\n"}, SECRET)
+    collector.outside.answer(
+        DESK, 200, body=archive, headers={"content-type": "application/zip"}, path="/api/fetched/7"
+    )
+    admin = collector.admin
+    incident(admin, "inc-chain")
+    out = fetched(collector, incident_id="inc-chain").output
+    top, inner = "file-" + hashlib.sha256(archive).hexdigest(), "file-" + hashlib.sha256(rar).hexdigest()
+    assert out["artifact"] == top and out["skipped"] == []
+    # The files a playbook goes through are the last ones; the RAR is kept, and is not one of them.
+    assert [item["name"] for item in out["files"]] == ["invoice.js", "readme.txt", "C/Users/anna/notes.txt"]
+    assert out["count"] == 3 and inner not in [item["artifact"] for item in out["files"]]
+    shown = admin.get(f"/api/artifacts/{top}").json()
+    assert sorted(child["name"] for child in shown["children"]) == ["invoice.rar", "notes.txt"]
+    held = admin.get(f"/api/artifacts/{inner}").json()
+    assert sorted((child["name"], child["relation"]) for child in held["children"]) == [
+        ("invoice.js", "unpacked"),
+        ("readme.txt", "unpacked"),
+    ]
+    refs = admin.get("/api/incidents/inc-chain").json()["data"]["malware"]["samples"]
+    assert sorted(ref["fileName"] for ref in refs) == [
+        "fetched-7.zip",
+        "invoice.js",
+        "invoice.rar",
+        "notes.txt",
+        "readme.txt",
+    ]
+
+
 def failing(collector, password=SECRET, **more) -> actions.ActionError:
     """The command run as a step that fails after keeping something: the step gives itself back once,
     which is what keeps the file, and fails when it is called again."""

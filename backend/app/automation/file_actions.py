@@ -44,7 +44,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from .. import archive, artifact_expiry, artifact_jobs, artifacts, unpack
+from .. import archive, archives, artifact_expiry, artifact_jobs, artifacts, unpack
 from ..core import audit
 from ..core.config import settings
 from ..core.models import (
@@ -645,8 +645,10 @@ _UNPACK_CLASSES = {
         "Take the files out of a zip archive Nik holds and keep each as a file artifact of its own, taken "
         "out of the archive, in the incident when there is one. The archive stays as it is. It is unpacking "
         "and nothing else: a file inside is read in memory and stored, never run, never opened, and its "
-        "name is only a name. An archive inside the archive is kept as a file. An archive holds 200 files "
-        "at most, together no larger than an upload; a file packed more than 200 times over is left."
+        "name is only a name. An archive inside the archive (a zip, or a RAR, which the forensics worker "
+        "opens) is kept as a file and opened too, down to the last file: the files listed are the last "
+        "ones, each related to the archive it was in. All the archives together hold 200 files at most, "
+        "no larger than an upload; a file packed more than 200 times over is left."
     ),
     arguments=[
         ARTIFACT_ARG,
@@ -706,7 +708,8 @@ def unpack_artifact(call: Call) -> Result:
     except (OSError, ValueError) as error:
         raise ActionError(_unreadable(error), retry=False) from None
     try:
-        found = unpack.members(data, str(call.args.get("password") or ""), limit=limit)
+        # The archive, and the archives inside it, down to the last file (a zip that holds a RAR, and so on).
+        found = archives.open_chain(data, str(call.args.get("password") or ""), limit=limit, usual=False)
     except unpack.UnpackError as error:
         # The archive is an artifact already, and stays one: only what is inside it was not taken out.
         said = f"{error.message}. The archive stays as it is ({row.id})"
@@ -720,7 +723,7 @@ def unpack_artifact(call: Call) -> Result:
                 "sha256": hashlib.sha256(member.data).hexdigest(),
                 "artifact": "file-" + hashlib.sha256(member.data).hexdigest(),
             }
-            for member in found.members
+            for member in found.files
         ]
         would = {"would": "unpack the archive", "artifact": row.id, "files": len(files), "incident": wanted}
         output = {"artifact": row.id, "files": files, "count": len(files), "skipped": found.skipped}
@@ -729,11 +732,18 @@ def unpack_artifact(call: Call) -> Result:
     origin = f'{row.name or row.ref[:12]} (playbook "{_playbook(call)}")'
     files = []
     try:
-        for member in found.members:
+        held: dict[int, str] = {}  # the entry of the chain -> the artifact it became
+        for index, member in enumerate(found.entries):
+            # A file is related to the archive it was in: the one given, or one that was inside it.
+            parent = row.id if member.parent is None else held[member.parent]
             inside = keeper.file(
-                member.data, unpack.file_name(member.name), wanted, origin, parent=(row.id, "unpacked")
+                member.data, unpack.file_name(member.name), wanted, origin, parent=(parent, "unpacked")
             )
-            files.append({"name": member.name, **{key: inside[key] for key in ("type", "size", "sha256", "artifact")}})
+            held[index] = inside["artifact"]
+            if not member.opened:
+                files.append(
+                    {"name": member.name, **{key: inside[key] for key in ("type", "size", "sha256", "artifact")}}
+                )
     except artifact_jobs.JobError as error:
         raise ActionError(f"The files were not kept: {error}", retry=False) from None
     keeper.audit(

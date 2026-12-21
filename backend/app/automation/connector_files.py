@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import archive, artifact_jobs, artifacts, unpack
+from .. import archive, archives, artifact_jobs, artifacts, unpack
 from ..core import audit
 from ..core.config import settings
 from ..core.models import Artifact, Incident, Sample
@@ -73,7 +73,9 @@ class Store:
         ``unpack_as`` (``{format, password}``) says the file is an archive to unpack: the archive is
         kept as it came, each file inside it as an artifact of its own, and what describes them is
         given too: ``files`` (each ``name``, ``type``, ``size``, ``sha256``, ``artifact``), ``count``
-        and ``skipped`` (each ``name`` and ``reason``). An archive that cannot be unpacked (not one,
+        and ``skipped`` (each ``name`` and ``reason``). An archive inside the archive is opened too,
+        down to the last file (``archives.open_chain``): it is kept as a file, the files listed are
+        the last ones, and each is related to the archive it was in. An archive that cannot be unpacked (not one,
         a password that does not open it, more inside than an archive may hold) is evidence all the
         same: it is kept as a file that is not unpacked would be, nothing inside it is, and the step
         fails with a sentence that says why and names the artifact (``CommandError.kept``)."""
@@ -92,8 +94,14 @@ class Store:
         found = None
         if unpack_as is not None:
             try:
-                found = unpack.members(
-                    data, str(unpack_as.get("password") or ""), limit=self.limit, fmt=str(unpack_as.get("format"))
+                # The archive, and the archives inside it, down to the last file: what an agent fetched is often an
+                # archive itself (a zip of the product, protected, with the .rar somebody received inside).
+                found = archives.open_chain(
+                    data,
+                    str(unpack_as.get("password") or ""),
+                    limit=self.limit,
+                    usual=False,
+                    fmt=str(unpack_as.get("format")),
                 )
             except unpack.UnpackError as error:
                 try:
@@ -116,17 +124,21 @@ class Store:
         try:
             kept = keeper.file(data, name, incident_id, origin)
             files = []
-            for member in found.members if found is not None else ():
+            held: dict[int, str] = {}  # the entry of the chain -> the artifact it became
+            for index, member in enumerate(found.entries if found is not None else ()):
+                # A file is related to the archive it was in: the one the product gave, or one inside it.
                 inside = keeper.file(
                     member.data,
                     unpack.file_name(member.name),
                     incident_id,
                     f"{name or kept['sha256'][:12]} ({origin})",
-                    parent=(kept["artifact"], "unpacked"),
+                    parent=(kept["artifact"] if member.parent is None else held[member.parent], "unpacked"),
                 )
-                files.append(
-                    {"name": member.name, **{key: inside[key] for key in ("type", "size", "sha256", "artifact")}}
-                )
+                held[index] = inside["artifact"]
+                if not member.opened:
+                    files.append(
+                        {"name": member.name, **{key: inside[key] for key in ("type", "size", "sha256", "artifact")}}
+                    )
         except artifact_jobs.JobError as error:
             raise CommandError(f"The file was not kept: {error}") from None
         inside = f" and the {len(files)} file(s) inside it" if found is not None else ""

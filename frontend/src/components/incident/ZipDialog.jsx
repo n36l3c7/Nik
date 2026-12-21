@@ -1,12 +1,12 @@
 import { useState, useSyncExternalStore } from 'react'
 import { Eye, EyeOff, FileArchive } from 'lucide-react'
 import { Button, Modal } from '../ui/index.js'
-import { defaultZipChoice, zipChoices } from '../../domain/zip.js'
+import { RAR, defaultZipChoice, zipChoices } from '../../domain/zip.js'
 import { pickedSize } from '../../domain/transfers.js'
 import { subscribeZipQuestion, zipQuestion } from '../../lib/zipQuestion.js'
 
 /*
- * What a zip is, asked every time one is sent (lib/zipQuestion.js): unzip it and analyse each file inside, treat
+ * What a zip (or a RAR archive) is, asked every time one is sent (lib/zipQuestion.js): unzip it and analyse each file inside, treat
  * it as a collection of host evidence, or keep it whole as a sample. The answer that fits the page is chosen
  * beforehand. When the zip is protected and the password "infected" does not open it, the same host asks for the
  * password. Drawn once by the app.
@@ -39,8 +39,9 @@ function FileLine({ file, children }) {
 }
 
 function ChoiceDialog({ question }) {
-  const { file, incidentName, prefer, answer } = question
-  const choices = zipChoices({ size: file.size, hasIncident: Boolean(incidentName) })
+  const { file, incidentName, prefer, archive, answer } = question
+  const rar = archive === RAR
+  const choices = zipChoices({ size: file.size, hasIncident: Boolean(incidentName), kind: archive })
   const [chosen, setChosen] = useState(() => defaultZipChoice(choices, prefer))
   const submit = (event) => {
     event.preventDefault()
@@ -51,7 +52,7 @@ function ChoiceDialog({ question }) {
       open
       front
       onClose={() => answer(null)}
-      title="This is a zip: what should Nik do with it?"
+      title={rar ? 'This is a RAR archive: what should Nik do with it?' : 'This is a zip: what should Nik do with it?'}
       maxWidth="max-w-xl"
       footer={
         <>
@@ -67,7 +68,7 @@ function ChoiceDialog({ question }) {
       <form id="form-zip-choice" onSubmit={submit} className="space-y-3">
         <FileLine file={file}>{incidentName ? ` · incident ${incidentName}` : ' · no incident open'}</FileLine>
         <fieldset className="space-y-2">
-          <legend className="sr-only">What to do with the zip</legend>
+          <legend className="sr-only">What to do with the {rar ? 'archive' : 'zip'}</legend>
           {choices.map((choice) => (
             <label
               key={choice.id}
@@ -93,8 +94,9 @@ function ChoiceDialog({ question }) {
           ))}
         </fieldset>
         <p className="text-xs text-fg-muted">
-          A protected zip is tried with the password “infected”; Nik asks for the password only when that does not open
-          it. Nothing in a zip is ever run.
+          {rar
+            ? 'A RAR protected by a password is not opened: keep it whole. Nothing in an archive is ever run.'
+            : 'A protected zip is tried with the password “infected”; Nik asks for the password only when that does not open it. Nothing in a zip is ever run.'}
         </p>
       </form>
     </Modal>

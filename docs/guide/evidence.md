@@ -67,6 +67,27 @@ A protected zip, with the old zip encryption or AES, is tried with the password 
 
 Nothing in a zip is ever run, and no name inside it is used as a path.
 
+#### A RAR archive
+
+A RAR (RAR 4 and RAR 5) is asked about in the same way: **This is a RAR archive: what should Nik do with it?**
+
+- **Extract** takes each file out and analyses it as what it is, exactly as **Unzip** does: the archive is kept and its files are related to it. Up to 200 files, 100 MB.
+- **Keep the archive whole** makes it one sample, as before.
+- **Host evidence** cannot be chosen: a collection is a zip.
+
+#### An archive in an archive
+
+What a product hands over is often an archive in an archive: an EDR gives the files it fetched in a zip protected by a password, and the file it fetched was a `.rar` somebody had received. Nik opens the chain down to the last file, in any order (a RAR in a zip, a zip in a RAR, a zip in a zip).
+
+- The files analysed are the last ones. Each archive on the way is kept as a file, and what it held is related to it, so the page of an artifact shows where each file came from.
+- An archive inside is tried with the password you gave for the first, then with `infected`. One that neither opens, a protected RAR or a damaged one stays a file, and Nik says why under what was left out.
+- The bounds are for the whole chain: 200 files and 100 MB together, four archives deep at most.
+- A document or a package that is a zip inside (`.docx`, `.jar`, `.apk`…) is a file to analyse: it is never opened as an archive.
+
+The same holds for the files a connector fetches (the SentinelOne **fetch** commands) and for the playbook node **Unpack an archive**: the files they give a playbook are the last ones.
+
+A RAR is opened by the forensics worker, in a process of its own, and nowhere else: the server must have that worker running. A RAR protected by a password is not opened. Nik says so and keeps nothing: keep it whole, or unpack it on an analysis machine and send the files.
+
 !!! tip
     A file that holds indicators but is evidence (a CSV export of a tool, for example) opens **Add indicators** first. Press **Not indicators? Place the file in a tab** to drop it as evidence instead.
 

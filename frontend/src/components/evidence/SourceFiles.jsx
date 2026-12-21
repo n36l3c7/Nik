@@ -16,7 +16,7 @@ import {
 } from '../../domain/sourceFiles.js'
 import { fromCollection, looksLikeCollection } from '../../domain/collections.js'
 import { readHead } from '../../domain/fileRouting.js'
-import { EVIDENCE, isZipArchive } from '../../domain/zip.js'
+import { EVIDENCE, archiveKind } from '../../domain/zip.js'
 import { useIncidents } from '../../context/IncidentContext.jsx'
 import { useZipFlow } from '../../lib/useZipFlow.js'
 import { percentOf } from '../../domain/transfers.js'
@@ -206,8 +206,10 @@ export default function SourceFiles({
       try {
         // A zip is asked about first (unzip it, host evidence, or whole); here a collection is what fits. Any
         // other answer is done by the question itself, and the file leaves this list.
-        if (isZipArchive({ name: item.name, head: await readHead(item.file, 4) })) {
+        const archive = archiveKind({ name: item.name, head: await readHead(item.file, 8) })
+        if (archive) {
           const answer = await offerZipRef.current(item.file, {
+            archive,
             incident: { id: incidentId, name: incidentNameRef.current },
             prefer: EVIDENCE,
             own: [EVIDENCE],

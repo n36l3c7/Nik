@@ -121,7 +121,7 @@ Swagger at `/api/docs` has every route and parameter. These are the ones most sc
 | `POST /api/incidents/{id}/captures` | A packet capture |
 | `POST /api/artifacts/mailboxes` | A mailbox or PST |
 | `GET /api/artifacts` | The registry of everything analysed; `POST /api/artifacts/files`, `/urls` analyse on their own |
-| `POST /api/artifacts/archives` | `write`. Multipart `file` (a zip), optional `incident` and `password`: each file inside is analysed as what it is (e-mail, capture, file) and related to the zip, which is kept. Answers `archive`, `files`, `skipped`, `opened`. A protected zip is tried with `password`, then `infected`; else 422 with `code` `zip_password_required` or `zip_password_wrong`, and nothing is kept |
+| `POST /api/artifacts/archives` | `write`. Multipart `file` (a zip), optional `incident` and `password`: each file inside is analysed as what it is (e-mail, capture, file) and related to the zip, which is kept. Answers `archive`, `files`, `skipped`, `opened`. A protected zip is tried with `password`, then `infected`; else 422 with `code` `zip_password_required` or `zip_password_wrong`, and nothing is kept. A RAR archive (RAR 4, RAR 5) is taken apart the same way by the forensics worker; one protected by a password is refused with 422. An archive inside the archive is opened too, down to the last file (four deep, the same bounds for all together): `files` are the last files, each with `inside` (the artifact of the archive it was in), and `archives` counts the ones opened on the way |
 | `POST /api/artifacts/{id}/links` | Link an artifact to an incident |
 | `PUT /api/artifacts/{id}/tags`, `…/expiry` | Tags; a date to be deleted |
 | `POST /api/artifacts/export` | Several artifacts in one protected archive |

@@ -23,12 +23,14 @@ from sqlalchemy.orm import Session as OrmSession
 from .. import (
     analysis_links,
     archive,
+    archives,
     artifact_convert,
     artifact_expiry,
     artifact_transfer,
     artifacts,
     query,
     unpack,
+    unrar,
     urlscan,
 )
 from ..core import audit
@@ -293,7 +295,7 @@ def _refused_archive(error: unpack.UnpackError) -> JSONResponse:
 
 @router.post("/artifacts/archives", status_code=status.HTTP_201_CREATED)
 async def analyse_archive(
-    file: UploadFile = File(..., description="A zip archive, plain or protected by a password."),
+    file: UploadFile = File(..., description="A zip archive, plain or protected by a password, or a RAR archive."),
     incident: Optional[str] = Form(None, description="Incident to link what it holds to (optional)."),
     password: Optional[str] = Form(None, max_length=256, description="The password of the zip, when it has one."),
     caller: Principal = Depends(writer_principal),
@@ -307,8 +309,19 @@ async def analyse_archive(
     A protected zip (ZipCrypto or AES) is tried with ``password``, then with ``infected``. When neither opens it
     nothing is kept and the answer is 422 with ``code`` ``zip_password_required`` or ``zip_password_wrong``. The
     password is used for this request and kept nowhere. At most 200 files, each and all together within the limit
-    of an upload. Answers ``archive`` (the artifact of the zip), ``files`` (``name``, ``kind``, ``artifact``),
-    ``skipped`` (``name``, ``reason``) and ``opened`` (``none``, ``given`` or ``usual``)."""
+    of an upload.
+
+    A RAR archive (RAR 4 and RAR 5) is taken apart the same way, by the forensics worker (422 when it is not
+    configured). A RAR protected by a password is not opened: 422, and nothing is kept.
+
+    An archive inside the archive (a RAR in a zip, a zip in a RAR) is opened too, down to the last file, with the
+    same bounds for all of them together and four archives deep at most. It is kept as a file and what it held is
+    related to it. One that cannot be opened (protected by another password, damaged) stays a file and is said in
+    ``skipped``.
+
+    Answers ``archive`` (the artifact of the zip), ``files`` (the last files of the chain: ``name``,
+    ``kind``, ``artifact`` and ``inside``, the artifact of the archive each was in), ``skipped`` (``name``,
+    ``reason``), ``opened`` (``none``, ``given`` or ``usual``) and ``archives`` (how many inside were opened)."""
     target = _incident_or_404(db, incident)
     archive.guard(target)
     data = await file.read()
@@ -318,20 +331,36 @@ async def analyse_archive(
     if len(data) > limit:
         raise HTTPException(status_code=413, detail=f"The file exceeds the {settings.SAMPLE_MAX_MB} MB sample limit.")
     try:
-        found, opened = await run_in_threadpool(unpack.open_with, data, password or "", limit=limit)
+        # A zip is opened here; a RAR by the forensics worker, never here. Archives inside are opened too.
+        chain = await run_in_threadpool(archives.open_chain, data, password or "", limit=limit)
     except unpack.UnpackError as error:
         return _refused_archive(error)
-    name = file.filename or "archive.zip"
+    name = file.filename or ("archive.rar" if unrar.is_rar(data) else "archive.zip")
     whole, _ref = await run_in_threadpool(sample_routes.store_sample, db, target, data, name, caller, background_tasks)
-    parent = artifacts.artifact_id("file", whole.sha256)
-    origin = f"zip {name}"[:300]
+    top = artifacts.artifact_id("file", whole.sha256)
+    origin = f"{'rar' if unrar.is_rar(data) else 'zip'} {name}"[:300]
     files: list[dict[str, Any]] = []
-    skipped = list(found.skipped)
-    for member in found.members:
+    skipped = list(chain.skipped)
+    kept: dict[int, str] = {}  # the entry of the chain -> the artifact it became
+
+    def left(shown: str, reason: str) -> None:
+        if len(skipped) < unpack.SKIPPED_MAX:
+            skipped.append({"name": shown, "reason": reason})
+
+    for index, member in enumerate(chain.entries):
+        parent = top if member.parent is None else kept.get(member.parent)
+        if parent is None:  # the archive it was in was not kept: neither is what it held
+            continue
         inside = unpack.file_name(member.name) or "file"
         target = _incident_or_404(db, incident)  # read again: each file that is kept commits
         try:
-            if capture_store.capture_format(member.data[: capture_routes.CHUNK]) is not None:
+            if member.opened:
+                # An archive inside the archive: kept as a file, and what it held is related to it.
+                sample, _ref = await run_in_threadpool(
+                    sample_routes.store_sample, db, target, member.data, inside, caller, background_tasks, origin
+                )
+                kind, made = "archive", artifacts.artifact_id("file", sample.sha256)
+            elif capture_store.capture_format(member.data[: capture_routes.CHUNK]) is not None:
                 capture = await run_in_threadpool(
                     capture_routes.keep_capture, db, target, member.data, inside, caller.actor, background_tasks, origin
                 )
@@ -357,26 +386,29 @@ async def analyse_archive(
                 kind, made = "file", artifacts.artifact_id("file", sample.sha256)
         except HTTPException as error:
             db.rollback()
-            if len(skipped) < unpack.SKIPPED_MAX:
-                skipped.append({"name": member.name, "reason": str(error.detail)[:300]})
+            left(member.name, str(error.detail)[:300])
             continue
         if db.get(Artifact, made) is not None:
             artifacts.relate(db, parent, made, "unpacked")
         db.commit()
-        files.append({"name": member.name, "kind": kind, "artifact": made})
+        kept[index] = made
+        if not member.opened:
+            files.append({"name": member.name, "kind": kind, "artifact": made, "inside": parent})
+    did = "Extracted" if unrar.is_rar(data) else "Unzipped"
     _audit(
         db,
         caller,
         "artifact.unpack",
-        f"Unzipped {name} ({whole.sha256[:12]}…): {len(files)} file(s) taken out, {len(skipped)} left",
+        f"{did} {name} ({whole.sha256[:12]}…): {len(files)} file(s) taken out, {len(skipped)} left",
         _incident_or_404(db, incident),
     )
     db.commit()
     return {
-        "archive": _one(db, _artifact_or_404(db, parent)),
+        "archive": _one(db, _artifact_or_404(db, top)),
         "files": files,
         "skipped": skipped,
-        "opened": opened,
+        "opened": chain.opened,
+        "archives": chain.archives,
     }
 
 
