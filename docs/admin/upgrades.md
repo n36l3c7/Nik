@@ -182,6 +182,13 @@ Rarely needed, in an override of the `forensics` service: `FORENSICS_JOB_SECONDS
 
 More: [Try a release on a copy](try-on-a-copy.md), [Backups](backups.md), [Keys and secrets](secrets.md), [the host evidence guide](../guide/host.md) and the [Changelog](../changelog.md).
 
+### Upgrading to 7.3.0 {#upgrading-to-730}
+
+`git pull`, then `docker compose up -d --build`. No migration, nothing to set, no new image.
+
+- Scripts already in the store keep the analysis they have: open one and press **Re-analyse** to read it as a script. Its payloads are then taken out and added to the incidents that hold it.
+- A script that does something high now colours its sample red, as a YARA match does: a few samples may change colour after a re-analysis.
+
 ### Upgrading to 7.2.0 {#upgrading-to-720}
 
 `git pull`, then `docker compose up -d --build`. No migration, nothing to set.

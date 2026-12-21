@@ -159,7 +159,7 @@ def test_admin_yara_rules_api_and_reanalyse(admin: TestClient):
     assert detail["analysis"]["structure"]["format"] == "pe"
     assert [m["rule"] for m in detail["analysis"]["yara"]] == ["team_marker"]
     assert detail["analysis"]["yara"][0]["meta"]["severity"] == "high"
-    assert detail["analysis"]["analysisVersion"] == 2
+    assert detail["analysis"]["analysisVersion"] == 3
 
     # Disable the rule and re-analyse: the match disappears.
     r = admin.put(f"/api/yara-rules/{rule_id}", headers=admin_key, json={**rule, "enabled": False})

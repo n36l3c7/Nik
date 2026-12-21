@@ -81,6 +81,7 @@ export function useZipFlow() {
             upload(`/incidents/${encodeURIComponent(incident.id)}/samples`, file, { onProgress }),
           )
           attachSample(incident.id, result.sample)
+          for (const carried of result.embedded ?? []) attachSample(incident.id, carried)
           showToast({
             message: `${file.name} is in Malware Analysis.`,
             action: { label: 'Open Malware Analysis', run: () => goTo('malware') },

@@ -56,9 +56,11 @@ def is_artifact_id(value: str) -> bool:
 
 
 def file_verdict(analysis: dict[str, Any], size: int) -> str:
-    """``high`` / ``medium`` from the YARA matches, ``medium`` when most of the
+    """``high`` / ``medium`` from the YARA matches and from what a script does, ``medium`` when most of the
     file is high-entropy (packed or encrypted), otherwise empty."""
     severities = {str((m.get("meta") or {}).get("severity") or "").lower() for m in analysis.get("yara") or []}
+    # What a Windows script does, read from its text, counts like a rule that matched.
+    severities.add(str((analysis.get("script") or {}).get("severity") or ""))
     if "high" in severities:
         return "high"
     if "medium" in severities:

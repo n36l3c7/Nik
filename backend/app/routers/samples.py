@@ -106,14 +106,27 @@ def _incidents_referencing(db: OrmSession, sha256: str) -> list[Incident]:
     return [row for row in candidates if any(ref.get("sha256") == sha256 for ref in _refs(dict(row.doc or {})))]
 
 
-ANALYSIS_VERSION = 2  # 1 = hashes/type/entropy/strings/IOC; 2 = + structure and YARA
+# 1 = hashes/type/entropy/strings/IOC; 2 = + structure and YARA; 3 = + Windows scripts read and decoded
+ANALYSIS_VERSION = 3
+# A payload a script carries is a sample of its own, read in turn: this many deep, the first file included.
+PAYLOAD_DEPTH = 3
 
 
-def full_analysis(db: OrmSession, data: bytes) -> dict[str, Any]:
-    """Static analysis plus the executable structure and the YARA scan."""
-    result = analyze(data)
+def full_analysis(db: OrmSession, data: bytes, name: str = "") -> dict[str, Any]:
+    """Static analysis plus the executable structure and the YARA scan. ``name`` is the file's name, which only
+    settles what kind of script a text is."""
+    result = analyze(data, name)
     result["structure"] = parse_structure(result["type"]["id"], data)
     result["yara"] = yara_rules.scan(db, data)
+    script = result.get("script")
+    if script and any(held["decoded"] or held["parent"] for held in script["scripts"]):
+        # The rules read the file as it is: a script that hides its words matches none. They are run again on
+        # what the script says once decoded, and a rule that only matches there is marked as such.
+        decoded = "\n".join(held["decoded"] or held["source"] for held in script["scripts"])
+        known = {(match["namespace"], match["rule"]) for match in result["yara"]}
+        for match in yara_rules.scan(db, decoded.encode("utf-8", "replace")[: 8 * 1024 * 1024]):
+            if (match["namespace"], match["rule"]) not in known:
+                result["yara"].append({**match, "decoded": True})
     result["analysisVersion"] = ANALYSIS_VERSION
     return result
 
@@ -277,9 +290,15 @@ def keep_sample(
     actor: str,
     origin: str = "",
     parent: tuple[str, str] | None = None,
+    made: list[Sample] | None = None,
+    depth: int = 1,
 ) -> tuple[Sample, dict[str, Any] | None]:
     """Analyse and store a file as a sample (the caller commits): of the incident, or on its own
     when ``incident`` is None. Returns the row and the incident's reference.
+
+    The payloads a Windows script carries (a program behind Base64, an archive in hexadecimal) are kept too, each
+    as a sample of its own taken out of the script (relation ``embedded``) and of the same incident; ``made``,
+    when given, collects their rows.
 
     ``parent`` is ``(artifact id, relation)`` when the file was taken out of
     another artifact (a mail attachment, an object of a capture). What an upload
@@ -293,7 +312,7 @@ def keep_sample(
     if len(data) > limit:
         raise HTTPException(status_code=413, detail=f"The file exceeds the {settings.SAMPLE_MAX_MB} MB sample limit.")
 
-    result = full_analysis(db, data)
+    result = full_analysis(db, data, file_name)
     sha256 = result["hashes"]["sha256"]
     # Always through the store: writes a missing file and repairs the mode of
     # one stored by an older release, even when the sample is already known.
@@ -330,7 +349,51 @@ def keep_sample(
         f"Uploaded sample {file_name} ({sha256[:12]}…, {row.type_label})" + (f" from {origin}" if origin else ""),
         incident,
     )
+    if result.get("script") and result["script"]["payloads"]:
+        keep_payloads(db, artifact.id, data, file_name, [incident] if incident is not None else [], actor, made, depth)
     return row, ref
+
+
+def keep_payloads(
+    db: OrmSession,
+    artifact_id: str,
+    data: bytes,
+    file_name: str,
+    incidents: list[Incident],
+    actor: str,
+    made: list[Sample] | None = None,
+    depth: int = 1,
+) -> None:
+    """Keep the payloads a script carries as samples taken out of it, in the incidents it is in (the caller
+    commits). A payload is read from the text of the script and never run; one that cannot be kept (too large, an
+    archived incident) is left, and the script still says it carries it."""
+    from ..parsing import scripts
+
+    if depth >= PAYLOAD_DEPTH:
+        return
+    for meta, payload in scripts.payloads(data, file_name):
+        first = incidents[0] if incidents else None
+        try:
+            child, _ref = keep_sample(
+                db,
+                first,
+                payload,
+                meta["name"],
+                actor,
+                f"script {file_name} (line {meta['line']}, {meta['encoding']})"[:300],
+                (artifact_id, "embedded"),
+                made,
+                depth + 1,
+            )
+        except HTTPException:
+            continue
+        for other in incidents[1:]:
+            try:
+                attach_sample(db, other, child, meta["name"], actor, f"script {file_name}"[:300])
+            except HTTPException:
+                continue
+        if made is not None:
+            made.append(child)
 
 
 def store_sample(
@@ -345,7 +408,8 @@ def store_sample(
 ) -> tuple[Sample, dict[str, Any] | None]:
     """Analyse and store a file as a sample, as an upload does: ``keep_sample``, committed, then the
     webhooks are told and the disassembly and capa are started when their workers are configured."""
-    row, ref = keep_sample(db, incident, data, file_name, caller.actor, origin, parent)
+    children: list[Sample] = []
+    row, ref = keep_sample(db, incident, data, file_name, caller.actor, origin, parent, children)
     sha256 = row.sha256
     db.commit()
     if incident is not None:
@@ -359,19 +423,31 @@ def store_sample(
         _queue_code(db, background_tasks, sha256, caller.actor)
     if db.get(SampleCapa, sha256) is None:
         _queue_capa(db, background_tasks, row, caller.actor)
+    for child in children:  # the payloads a script carried: programs get their disassembly like any upload
+        if db.get(SampleCode, child.sha256) is None:
+            _queue_code(db, background_tasks, child.sha256, caller.actor)
+        if db.get(SampleCapa, child.sha256) is None:
+            _queue_capa(db, background_tasks, child, caller.actor)
     return row, ref
 
 
 def analyse_again(db: OrmSession, row: Sample) -> None:
     """Run the static analysis of a stored sample again and keep what it gives (the caller commits
     and writes the audit entry). What "Re-analyse" does before it starts the workers."""
-    result = full_analysis(db, read_sample(row.sha256))
+    data = read_sample(row.sha256)
+    artifact = artifacts.register_file(db, row)
+    name = artifact.name or ""
+    result = full_analysis(db, data, name)
     row.analysis = result
     row.type_id = result["type"]["id"]
     row.type_label = result["type"]["label"]
     row.entropy = result["entropy"]
     flag_modified(row, "analysis")
-    automation_triggers.file_analysed(db, row, artifacts.register_file(db, row))
+    automation_triggers.file_analysed(db, row, artifact)
+    if result.get("script") and result["script"]["payloads"]:
+        # A sample analysed before Nik read scripts: the payloads it carries are taken out now.
+        held = [incident for incident in _incidents_referencing(db, row.sha256) if not incident.archived_at]
+        keep_payloads(db, artifact.id, data, name or row.sha256, held, "nik")
 
 
 # ---------------------------------------------------------------------------
@@ -391,13 +467,25 @@ async def upload_sample(
     executed), analysed statically (hashes, type, entropy, strings, IOC) and
     referenced from the incident under `data.malware.samples`. Uploading a
     file that is already in the store reuses its analysis.
+
+    A Windows script (HTA, VBScript, JScript, WSF, scriptlet, PowerShell, batch) is read and decoded without being
+    run; the payloads it carries become samples of the incident too, and come back as `embedded` (their
+    references).
     """
     incident = _incident_or_404(db, incident_id)
     guard_archived(incident)
     data = await read_upload(file, settings.SAMPLE_MAX_MB, "sample")
     # Hashing, strings and YARA take seconds on a large file: off the event loop.
     row, ref = await run_in_threadpool(store_sample, db, incident, data, file.filename or "", caller, background_tasks)
-    return {"sample": ref, "iocs": len(row.analysis.get("iocs", [])), "strings": row.analysis.get("stringsTotal", 0)}
+    carried = {item["sha256"] for item in ((row.analysis or {}).get("script") or {}).get("payloads") or []}
+    db.refresh(incident)
+    embedded = [held for held in _refs(dict(incident.doc or {})) if held.get("sha256") in carried] if carried else []
+    return {
+        "sample": ref,
+        "iocs": len(row.analysis.get("iocs", [])),
+        "strings": row.analysis.get("stringsTotal", 0),
+        "embedded": embedded,
+    }
 
 
 @router.post("/samples/{sha256}/reanalyse")
