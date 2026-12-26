@@ -319,7 +319,12 @@ def test_the_api_hands_a_file_only_to_who_proves_it_is_a_process_of_the_server(a
     ):
         refused = anybody.get(f"/api/internal/store/sample/{sha}", headers=headers)
         # As if the route did not exist: nothing says a file is there.
-        assert refused.status_code == 404 and refused.json() == {"detail": "Not Found"}
+        assert refused.status_code == 404 and refused.json() == {
+            "detail": "Not Found",
+            "code": "not_found",
+            "details": None,
+            "message": "Not Found",
+        }
     # An administrator's session, or a key, is not the proof either.
     assert admin.get(f"/api/internal/store/sample/{sha}").status_code == 404
     assert (

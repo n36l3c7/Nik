@@ -67,6 +67,15 @@ The **TLP** field (clear, green, amber, amber+strict, red) says how far what is 
 - The values of a **TLP:RED** incident are never sent to threat-intelligence sources.
 - The report has its own **Classification**: see [Reports and exports](reports.md).
 
+## Verdict
+
+The **Verdict** says what the incident turned out to be: **False positive**, **True positive** or **Undetermined**. It is empty until somebody gives one.
+
+- Set it, with its **Verdict confidence** (0 to 100), in the facts column, with **Edit**. A panel an administrator arranged shows them once they are added to it: see [Types, fields and pages](types.md).
+- **Verdict note** says why. It is a field like the others: put it in a section of the type to read it on the page.
+- Nik records who gave the verdict (`verdict_source`).
+- Query them: `verdict:true_positive`, `verdict_confidence:>=80`.
+
 ## Tags
 
 ![Tags under the name of an incident, the input open after +](../img/guide/incidents-2-tags.png)

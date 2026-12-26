@@ -226,7 +226,13 @@ def test_every_write_to_an_archived_incident_is_refused(admin, world, name):
 def test_the_refusal_says_the_incident_is_archived(admin, world):
     archive_it(admin)
     refused = admin.patch(f"/api/incidents/{INCIDENT}", json={"host": "x"})
-    assert refused.json() == {"detail": SENTENCE, "archived": True}
+    assert refused.json() == {
+        "detail": SENTENCE,
+        "archived": True,
+        "code": "conflict",
+        "message": SENTENCE,
+        "details": {"archived": True},
+    }
     with SessionLocal() as db:
         assert db.get(Incident, INCIDENT).host == "WKS-042"
 

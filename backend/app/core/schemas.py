@@ -54,6 +54,7 @@ class UserCreate(RolesBody):
     username: str
     password: str
     roles: Optional[list[str]] = Field(default=None, max_length=16)
+    magiUsername: Optional[str] = None
 
 
 class UserUpdate(RolesBody):
@@ -63,6 +64,8 @@ class UserUpdate(RolesBody):
     roles: Optional[list[str]] = Field(default=None, max_length=16)
     password: Optional[str] = None
     disabled: Optional[bool] = None
+    # The username in MAGI when it differs; an empty text takes it away.
+    magiUsername: Optional[str] = None
 
 
 class PasswordChange(BaseModel):
@@ -98,9 +101,12 @@ class UserOut(BaseModel):
     roles: list[str] = []
     # Everything the roles grant together.
     permissions: list[str] = []
-    createdAt: str
+    # Empty for an API key, which ``GET /api/auth/me`` answers as the caller it is (``key`` true).
+    createdAt: str = ""
     createdBy: Optional[str] = None
     disabled: bool = False
+    magi_username: Optional[str] = None
+    key: bool = False
     # Whether the account has a second factor, and whether its roles ask for one.
     secondFactor: bool = False
     secondFactorRequired: bool = False

@@ -535,4 +535,5 @@ def user_to_dict(user: User) -> dict:
         "createdAt": user.created_at,
         "createdBy": user.created_by,
         "disabled": bool(user.disabled),
+        "magi_username": user.magi_username,
     }

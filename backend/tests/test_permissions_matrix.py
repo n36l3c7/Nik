@@ -31,6 +31,12 @@ from app.main import app as fastapi_app
 from tests.conftest import make_key
 
 EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
+    # The views for a language model: any caller may ask, and each view is refused where the
+    # routes it reads refuse (app/modelview).
+    ("GET", "/api/model-view"): "signed-in",
+    ("GET", "/api/model-view/search"): "signed-in",
+    ("GET", "/api/model-view/{kind}"): "signed-in",
+    ("GET", "/api/model-view/{kind}/{item_id}"): "signed-in",
     ("GET", "/api/openapi.json"): "public",
     ("GET", "/api/docs"): "public",
     ("GET", "/docs/oauth2-redirect"): "public",
@@ -47,7 +53,8 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/auth/login"): "public",
     ("POST", "/api/auth/login/code"): "public",
     ("POST", "/api/auth/logout"): "public",
-    ("GET", "/api/auth/me"): "session",
+    # A person's session, or an API key asking whose key it is (7.4).
+    ("GET", "/api/auth/me"): "signed-in",
     ("GET", "/api/auth/session"): "session",
     ("POST", "/api/auth/session/stay"): "session",
     ("GET", "/api/auth/sessions"): "session",
@@ -63,6 +70,7 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/users"): "first-run",
     ("GET", "/api/users"): ("admin",),
     ("GET", "/api/users/names"): "signed-in",
+    ("GET", "/api/users/lookup"): ("read",),
     ("PUT", "/api/users/me/password"): "session",
     ("PATCH", "/api/users/{user_id}"): ("admin",),
     ("DELETE", "/api/users/{user_id}"): ("admin",),

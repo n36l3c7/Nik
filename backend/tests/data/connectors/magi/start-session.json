@@ -1,0 +1,57 @@
+{
+  "args": {
+    "incident_id": "5f0c2d91-7a34-4e18-b6c5-0d9e8f7a6b54",
+    "question": "Analyse this incident completely.",
+    "playbook_run_id": "c4a1e7b29d3f4a6e8b0c2d4f6a8e0c13",
+    "playbook_step_id": "analyse",
+    "title": "Suspicious logon",
+    "assignee": "mrossi",
+    "tlp": "amber+strict",
+    "collections": [
+      "Runbooks"
+    ],
+    "max_steps": 40
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/integrations/nik/sessions",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        },
+        "json": {
+          "incident_id": "5f0c2d91-7a34-4e18-b6c5-0d9e8f7a6b54",
+          "question": "Analyse this incident completely.",
+          "playbook_run_id": "c4a1e7b29d3f4a6e8b0c2d4f6a8e0c13",
+          "playbook_step_id": "analyse",
+          "autonomy": true,
+          "title": "Suspicious logon",
+          "assignee": "mrossi",
+          "tlp": "amber+strict",
+          "collections": [
+            "Runbooks"
+          ],
+          "max_steps": 40
+        }
+      },
+      "response": {
+        "status": 201,
+        "json": {
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "created": true,
+          "autonomy": true
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "created": true,
+    "autonomy": true
+  }
+}

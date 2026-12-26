@@ -124,10 +124,8 @@ def test_what_a_rule_of_a_field_refuses_is_refused_for_that_incident_only(admin:
     made = admin.post("/api/incident-types", json={"name": "Bulk case", "closeReasons": ["Resolved", "False positive"]})
     assert made.status_code == 201, made.text
     kind = made.json()["id"]
-    field(admin, "verdict_note")
-    types = admin.put(
-        f"/api/incident-types/{kind}", json={"fields": [{"name": "verdict_note", "requiredOnClose": True}]}
-    )
+    field(admin, "conclusion")
+    types = admin.put(f"/api/incident-types/{kind}", json={"fields": [{"name": "conclusion", "requiredOnClose": True}]})
     assert types.status_code == 200, types.text
     ids = incidents(admin, 3)
     assert admin.patch("/api/incidents/i2/fields", json={"changes": {"type": kind}}).status_code == 200
@@ -137,7 +135,7 @@ def test_what_a_rule_of_a_field_refuses_is_refused_for_that_incident_only(admin:
         assert refused.status_code == 422 and name in refused.json()["detail"]
     job = done(admin, "incidents", "set", {"changes": {"status": "closed", "close_reason": "Resolved"}}, ids=ids)
     assert counts(job) == (2, 0, 1, 0) and job["label"] == "Close: 3 incidents"
-    assert states(job)["i2"] == ("refused", "To close this incident, fill in: verdict_note")
+    assert states(job)["i2"] == ("refused", "To close this incident, fill in: conclusion")
     assert fields_of(admin, "i2")["status"] == "open" and fields_of(admin, "i1")["status"] == "closed"
     # A value that is not one of the field's is refused for all of them, each with the sentence.
     wrong = done(admin, "incidents", "set", {"changes": {"severity": "enormous"}}, ids=ids)

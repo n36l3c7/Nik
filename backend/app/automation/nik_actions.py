@@ -37,6 +37,8 @@ ACTOR = SYSTEM_USER
 ADHOC_PLAYBOOK = "adhoc"  # the playbook the commands of the War Room run under (commands.ADHOC_ID)
 SEVERITIES = (*INCIDENT_SEVERITIES, "")  # none is an answer too
 FIELDS = ("ticketId", "title", "host", "username", "os", "severity", "status", "assignee")
+# Fields that are not keys of the document: they are written through the field registry.
+REGISTRY_FIELDS = ("verdict", "verdict_confidence", "verdict_note")
 
 
 def system_user(db: OrmSession) -> User:
@@ -181,6 +183,29 @@ def add_note(call: Call) -> Result:
     return Result(output={"note": note["id"]}, classes={"note": ["nik_id"]})
 
 
+def _set_registry_field(call: Call, name: str, value: str) -> Result:
+    from .. import fields as registry
+
+    found = _wanted(call, call.args.get("incident"))
+    # A dry run reads the incident and changes nothing, so it does not lock it.
+    row = (call.db.get(Incident, found) if found else None) if call.dry_run else _incident(call, found)
+    if row is None:
+        raise ActionError("The incident does not exist" if found else "No incident was given", retry=False)
+    try:
+        if call.dry_run:
+            field = registry.registry(call.db)[name]
+            checked = registry.coerce(call.db, field.label, field.type, field.options or {}, value)
+            registry.in_range(name, field.label, checked)
+        else:
+            registry.update(call.db, row, {name: value or None}, ACTOR, f"run:{call.run.id}", signature=signature(call))
+    except registry.FieldError as error:
+        raise ActionError(error.message, retry=False) from None
+    result = _incident_result(row)
+    if call.dry_run:
+        result.request = {"would": f"set {name}", "value": value}
+    return result
+
+
 def _set_field(call: Call, name: str, value: str) -> Result:
     if name not in FIELDS:
         raise ActionError("This field cannot be set: " + ", ".join(FIELDS), retry=False)
@@ -251,15 +276,26 @@ def set_assignee(call: Call) -> Result:
     "nik.set-incident-field",
     group="Nik",
     name="Set a field of the incident",
-    description="Set the ticket, the title, the host, the user, the OS or the severity of an incident.",
+    description="Set the ticket, the title, the host, the user, the OS, the severity or the verdict of an incident.",
     arguments=[
         INCIDENT_ARG,
-        {"name": "field", "type": "choice", "choices": list(FIELDS), "required": True, "description": "Which field"},
+        {
+            "name": "field",
+            "type": "choice",
+            "choices": [*FIELDS, *REGISTRY_FIELDS],
+            "required": True,
+            "description": "Which field",
+        },
         {"name": "value", "type": "text", "description": "Its new value"},
     ],
     outputs=INCIDENT_OUT,
 )
 def set_incident_field(call: Call) -> Result:
+    name = str(call.args.get("field") or "")
+    if name in REGISTRY_FIELDS:
+        given = call.args.get("value")
+        # A confidence of 0 is a value, not an empty one.
+        return _set_registry_field(call, name, "" if given is None else str(given).strip())
     return _set_field(call, str(call.args.get("field") or ""), str(call.args.get("value") or "").strip())
 
 

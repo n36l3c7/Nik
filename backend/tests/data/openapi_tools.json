@@ -1,0 +1,5694 @@
+{
+ "abort_upload": {
+  "method": "DELETE",
+  "path": "/api/uploads/{upload_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "acknowledge": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/seen",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_indicators": {
+  "method": "POST",
+  "path": "/api/iocs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_item": {
+  "method": "POST",
+  "path": "/api/lists/{name}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_list_items": {
+  "method": "POST",
+  "path": "/api/iocs/lists/{list_id}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_note": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/notes",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_task": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/tasks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "add_war_room_note": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/war-room",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "aggregate": {
+  "method": "POST",
+  "path": "/api/query/aggregate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "alerts": {
+  "method": "GET",
+  "path": "/api/iocs/alerts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "alerts_seen": {
+  "method": "POST",
+  "path": "/api/iocs/alerts/seen",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_addresses": {
+  "method": "POST",
+  "path": "/api/iocs/analyse",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_archive": {
+  "method": "POST",
+  "path": "/api/artifacts/archives",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_capture": {
+  "method": "POST",
+  "path": "/api/artifacts/captures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_file": {
+  "method": "POST",
+  "path": "/api/artifacts/files",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_file_as": {
+  "method": "POST",
+  "path": "/api/artifacts/{artifact_id}/analyse-as",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_mail": {
+  "method": "POST",
+  "path": "/api/artifacts/mails",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_member": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/evidence/collections/{source_id}/analyse",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "analyse_url": {
+  "method": "POST",
+  "path": "/api/artifacts/urls",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "answer_approval": {
+  "method": "POST",
+  "path": "/api/automation/approvals/{approval_id}",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "apply_mirror_to_fetched": {
+  "method": "POST",
+  "path": "/api/fetch/{connection_id}/mirror/apply",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "archive_incident": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/archive",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "attachment_bytes": {
+  "method": "GET",
+  "path": "/api/mails/{sha256}/attachments/{path}/bytes",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "attachment_download": {
+  "method": "GET",
+  "path": "/api/mails/{sha256}/attachments/{path}/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "attachment_to_file": {
+  "method": "POST",
+  "path": "/api/artifacts/{artifact_id}/attachments/{path}/sample",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "attachment_to_sample": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/mails/{sha256}/attachments/{path}/sample",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "begin_totp": {
+  "method": "POST",
+  "path": "/api/auth/second-factor/totp",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "bootstrap": {
+  "method": "GET",
+  "path": "/api/auth/bootstrap",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "bulk_apply": {
+  "method": "POST",
+  "path": "/api/packs/bulk/apply",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "bulk_artifacts_route": {
+  "method": "POST",
+  "path": "/api/artifacts/bulk",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "bulk_check": {
+  "method": "POST",
+  "path": "/api/iocs/check",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "bulk_incidents_route": {
+  "method": "POST",
+  "path": "/api/incidents/bulk",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "bulk_indicators_route": {
+  "method": "POST",
+  "path": "/api/iocs/bulk",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "bulk_plan": {
+  "method": "POST",
+  "path": "/api/packs/bulk/plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "button_scripts": {
+  "method": "GET",
+  "path": "/api/script-buttons/scripts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "incidents.configure",
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "cached": {
+  "method": "GET",
+  "path": "/api/enrichment",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "cancel_job": {
+  "method": "POST",
+  "path": "/api/bulk/{job_id}/cancel",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "cancel_rotation": {
+  "method": "DELETE",
+  "path": "/api/system/keys/{name}/rotation",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "capture_rpc": {
+  "method": "POST",
+  "path": "/api/captures/{capture_id}/rpc",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "catalogue_logo": {
+  "method": "GET",
+  "path": "/api/packs/catalogue/{pack_id}/logo",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "change_encryption": {
+  "method": "POST",
+  "path": "/api/storage/encryption",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "change_mirror": {
+  "method": "PATCH",
+  "path": "/api/incidents/{incident_id}/mirror",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "change_own_password": {
+  "method": "PUT",
+  "path": "/api/users/me/password",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "check_connector": {
+  "method": "POST",
+  "path": "/api/automation/connectors/check",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "check_enrichment": {
+  "method": "POST",
+  "path": "/api/enrichment/check",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "check_query": {
+  "method": "POST",
+  "path": "/api/query/check",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "checks": {
+  "method": "GET",
+  "path": "/api/iocs/checks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "clear": {
+  "method": "DELETE",
+  "path": "/api/playground",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "clear_audit": {
+  "method": "DELETE",
+  "path": "/api/audit",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "clear_default_filter": {
+  "method": "DELETE",
+  "path": "/api/filters/default/{entity}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "close_session": {
+  "method": "DELETE",
+  "path": "/api/browser/sessions/{session_id}",
+  "tool": {
+   "changes_outside": true,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "complete_task": {
+  "method": "POST",
+  "path": "/api/tasks/{task_id}/complete",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "complete_upload": {
+  "method": "POST",
+  "path": "/api/uploads/{upload_id}/complete",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "confirm_totp": {
+  "method": "POST",
+  "path": "/api/auth/second-factor/totp/confirm",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "connector_logo_image": {
+  "method": "GET",
+  "path": "/api/automation/connectors/{connector_id}/logo",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "connector_samples": {
+  "method": "GET",
+  "path": "/api/automation/connectors/samples",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "count_tasks": {
+  "method": "GET",
+  "path": "/api/tasks/count",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "create_audit": {
+  "method": "POST",
+  "path": "/api/audit",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_branch": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/branches",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_capa_rule": {
+  "method": "POST",
+  "path": "/api/capa-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_connection": {
+  "method": "POST",
+  "path": "/api/automation/instances",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_credential": {
+  "method": "POST",
+  "path": "/api/automation/credentials",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_dashboard": {
+  "method": "POST",
+  "path": "/api/dashboards",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_field": {
+  "method": "POST",
+  "path": "/api/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_filter": {
+  "method": "POST",
+  "path": "/api/filters",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_hook": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/hook",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_incident": {
+  "method": "POST",
+  "path": "/api/incidents",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_indicator_list": {
+  "method": "POST",
+  "path": "/api/iocs/lists",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_instance": {
+  "method": "POST",
+  "path": "/api/automation/connectors/{connector_id}/instances",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_key": {
+  "method": "POST",
+  "path": "/api/keys",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_list": {
+  "method": "POST",
+  "path": "/api/lists",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_playbook": {
+  "method": "POST",
+  "path": "/api/automation/playbooks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_preprocess_rule": {
+  "method": "POST",
+  "path": "/api/preprocess-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_script": {
+  "method": "POST",
+  "path": "/api/automation/scripts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_sigma_rule": {
+  "method": "POST",
+  "path": "/api/sigma/rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_signature": {
+  "method": "POST",
+  "path": "/api/script-signatures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_type": {
+  "method": "POST",
+  "path": "/api/incident-types",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "create_user": {
+  "method": "POST",
+  "path": "/api/users",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_webhook": {
+  "method": "POST",
+  "path": "/api/webhooks",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "create_yara_rule": {
+  "method": "POST",
+  "path": "/api/yara-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "dashboard_report_file": {
+  "method": "POST",
+  "path": "/api/dashboards/{dashboard_id}/report",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "data_classes": {
+  "method": "GET",
+  "path": "/api/automation/data-classes",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "debug_playbook": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/debug",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.debug"
+   ],
+   "safe_default": false
+  }
+ },
+ "debug_run": {
+  "method": "POST",
+  "path": "/api/automation/runs/{run_id}/debug",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.debug"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_artifact": {
+  "method": "DELETE",
+  "path": "/api/artifacts/{artifact_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_backup": {
+  "method": "DELETE",
+  "path": "/api/backups/{backup_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_branch": {
+  "method": "DELETE",
+  "path": "/api/automation/playbooks/{playbook_id}/branches/{branch_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_capa_rule": {
+  "method": "DELETE",
+  "path": "/api/capa-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_connection": {
+  "method": "DELETE",
+  "path": "/api/automation/instances/{connection_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_connector": {
+  "method": "DELETE",
+  "path": "/api/automation/connectors/{connector_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_credential": {
+  "method": "DELETE",
+  "path": "/api/automation/credentials/{credential_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_dashboard": {
+  "method": "DELETE",
+  "path": "/api/dashboards/{dashboard_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_field": {
+  "method": "DELETE",
+  "path": "/api/fields/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_filter": {
+  "method": "DELETE",
+  "path": "/api/filters/{filter_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_flirt_signature": {
+  "method": "DELETE",
+  "path": "/api/flirt-signatures/{signature_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_hook": {
+  "method": "DELETE",
+  "path": "/api/automation/playbooks/{playbook_id}/hook",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_incident": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_indicator_list": {
+  "method": "DELETE",
+  "path": "/api/iocs/lists/{list_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_keylog": {
+  "method": "DELETE",
+  "path": "/api/captures/{capture_id}/keylog",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_list": {
+  "method": "DELETE",
+  "path": "/api/lists/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_mapper": {
+  "method": "DELETE",
+  "path": "/api/mappers/{mapper_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_note": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/notes/{note_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_old_key": {
+  "method": "DELETE",
+  "path": "/api/enrichment/old-keys/{key_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_playbook": {
+  "method": "DELETE",
+  "path": "/api/automation/playbooks/{playbook_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_preprocess_rule": {
+  "method": "DELETE",
+  "path": "/api/preprocess-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_script": {
+  "method": "DELETE",
+  "path": "/api/automation/scripts/{script_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_script_signature": {
+  "method": "DELETE",
+  "path": "/api/script-signatures/{signature_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_sigma_rule": {
+  "method": "DELETE",
+  "path": "/api/sigma/rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_type": {
+  "method": "DELETE",
+  "path": "/api/incident-types/{type_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "delete_user": {
+  "method": "DELETE",
+  "path": "/api/users/{user_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_webhook": {
+  "method": "DELETE",
+  "path": "/api/webhooks/{webhook_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "delete_yara_rule": {
+  "method": "DELETE",
+  "path": "/api/yara-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "dependencies": {
+  "method": "POST",
+  "path": "/api/packs/dependencies",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "discard_draft": {
+  "method": "DELETE",
+  "path": "/api/automation/playbooks/{playbook_id}/draft",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "download_backup": {
+  "method": "GET",
+  "path": "/api/backups/{backup_id}/download",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "download_capture": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}/file",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "download_har": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}/har",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "download_object": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}/objects/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "download_original": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "evidence.download"
+   ],
+   "safe_default": false
+  }
+ },
+ "download_pack": {
+  "method": "GET",
+  "path": "/api/packs/{pack_id}/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "download_sample": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "download_script": {
+  "method": "GET",
+  "path": "/api/urls/{scan_id}/scripts/{index}/download",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "duplicate_dashboard": {
+  "method": "POST",
+  "path": "/api/dashboards/{dashboard_id}/duplicate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "edit_indicator": {
+  "method": "PATCH",
+  "path": "/api/iocs/item",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "edit_list": {
+  "method": "PATCH",
+  "path": "/api/iocs/lists/{list_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "edit_note": {
+  "method": "PATCH",
+  "path": "/api/incidents/{incident_id}/notes/{note_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "end_other_sessions": {
+  "method": "POST",
+  "path": "/api/auth/sessions/end-others",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "end_own_session": {
+  "method": "DELETE",
+  "path": "/api/auth/sessions/{session_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "end_sessions": {
+  "method": "DELETE",
+  "path": "/api/users/{user_id}/sessions",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "end_user_session": {
+  "method": "DELETE",
+  "path": "/api/users/{user_id}/sessions/{session_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "export_artifacts": {
+  "method": "POST",
+  "path": "/api/artifacts/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_backup": {
+  "method": "GET",
+  "path": "/api/backup/export",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "export_dashboard": {
+  "method": "GET",
+  "path": "/api/dashboards/{dashboard_id}/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_evidence": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_indicators": {
+  "method": "POST",
+  "path": "/api/iocs/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_list": {
+  "method": "GET",
+  "path": "/api/lists/{name}/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_pack": {
+  "method": "POST",
+  "path": "/api/packs/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_playbook": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "export_script": {
+  "method": "GET",
+  "path": "/api/automation/scripts/{script_id}/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "exportincident_iocs": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/iocs/export",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "feed": {
+  "method": "GET",
+  "path": "/api/iocs/lists/{list_id}/feed",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "fetch_now": {
+  "method": "POST",
+  "path": "/api/fetch/{connection_id}/run",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "fetch_status": {
+  "method": "GET",
+  "path": "/api/fetch",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "fetched_items": {
+  "method": "GET",
+  "path": "/api/fetch/{connection_id}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "fetched_sample": {
+  "method": "GET",
+  "path": "/api/fetch/{connection_id}/sample",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "forget_kept_answers": {
+  "method": "DELETE",
+  "path": "/api/automation/instances/{connection_id}/answers",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "forget_seen": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/seen",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_archive_settings": {
+  "method": "GET",
+  "path": "/api/settings/archive",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "get_artifact": {
+  "method": "GET",
+  "path": "/api/artifacts/{artifact_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_automation_settings": {
+  "method": "GET",
+  "path": "/api/automation/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "get_branch": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}/branches/{branch_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_bulk_job": {
+  "method": "GET",
+  "path": "/api/bulk/{job_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_bulk_settings": {
+  "method": "GET",
+  "path": "/api/bulk/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "get_capture": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_catalog": {
+  "method": "GET",
+  "path": "/api/automation/catalog",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_check": {
+  "method": "GET",
+  "path": "/api/iocs/checks/{check_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_classifier": {
+  "method": "GET",
+  "path": "/api/classifiers/{connection_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_collection": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/collections/{source_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_connector": {
+  "method": "GET",
+  "path": "/api/automation/connectors/{connector_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_context": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/context",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_csv": {
+  "method": "GET",
+  "path": "/api/bulk/{job_id}/result.csv",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_dashboard": {
+  "method": "GET",
+  "path": "/api/dashboards/{dashboard_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_evidence_summary": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/summary",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_field": {
+  "method": "GET",
+  "path": "/api/fields/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_fields": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_find": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/find",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_found_indicator_settings": {
+  "method": "GET",
+  "path": "/api/iocs/found/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "get_function_cfg": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/code/functions/{addr}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_function_decompiled": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/code/functions/{addr}/decompiled",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_histogram": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/histogram",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_incident": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_indicator_list": {
+  "method": "GET",
+  "path": "/api/iocs/lists/{list_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_instance": {
+  "method": "GET",
+  "path": "/api/iocs/found/instances/{connection_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_items": {
+  "method": "GET",
+  "path": "/api/bulk/{job_id}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_job": {
+  "method": "GET",
+  "path": "/api/jobs/{job_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_list": {
+  "method": "GET",
+  "path": "/api/lists/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_logon_graph": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/logons/graph",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_mail": {
+  "method": "GET",
+  "path": "/api/mails/{sha256}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_mailbox": {
+  "method": "GET",
+  "path": "/api/mailboxes/{mailbox_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_mirror": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/mirror",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_model_view": {
+  "method": "GET",
+  "path": "/api/model-view/{kind}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_model_view_of": {
+  "method": "GET",
+  "path": "/api/model-view/{kind}/{item_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_page": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/page",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_playbook": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_playground_entry": {
+  "method": "GET",
+  "path": "/api/playground/{entry_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_process_tree": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/processes/{process_id}/tree",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_record": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/records/{record_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_request": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}/requests/{entry_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_rule": {
+  "method": "GET",
+  "path": "/api/sigma/rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_run": {
+  "method": "GET",
+  "path": "/api/automation/runs/{run_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_sample": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_sample_capabilities": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/capabilities",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_sample_code": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/code",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_scan": {
+  "method": "GET",
+  "path": "/api/urls/{scan_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_script": {
+  "method": "GET",
+  "path": "/api/automation/scripts/{script_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_script_version": {
+  "method": "GET",
+  "path": "/api/automation/scripts/{script_id}/versions/{number}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "get_settings": {
+  "method": "GET",
+  "path": "/api/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "get_sigma_rules_summary": {
+  "method": "GET",
+  "path": "/api/sigma/rules/summary",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_source": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_stack": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/stack",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_state": {
+  "method": "GET",
+  "path": "/api/automation/state",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_task": {
+  "method": "GET",
+  "path": "/api/tasks/{task_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_type": {
+  "method": "GET",
+  "path": "/api/incident-types/{type_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_version": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}/versions/{number}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_view": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/records/{record_id}/view",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_war_room_entry": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/war-room/{entry_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_work_plan": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/work-plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "give_password": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/evidence/collections/{source_id}/password",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "give_task": {
+  "method": "PUT",
+  "path": "/api/tasks/{task_id}/assignee",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "health": {
+  "method": "GET",
+  "path": "/api/health",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "import_artifacts": {
+  "method": "POST",
+  "path": "/api/artifacts/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_backup": {
+  "method": "POST",
+  "path": "/api/backup/import",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "import_dashboard": {
+  "method": "POST",
+  "path": "/api/dashboards/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_list": {
+  "method": "POST",
+  "path": "/api/lists/{name}/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_mailbox": {
+  "method": "POST",
+  "path": "/api/mailboxes/{mailbox_id}/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_members": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/evidence/collections/{source_id}/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_pack": {
+  "method": "POST",
+  "path": "/api/packs/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_playbook": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "import_script": {
+  "method": "POST",
+  "path": "/api/automation/scripts/import",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "inbound_hook": {
+  "method": "POST",
+  "path": "/api/automation/hooks/{token}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "incident_by_number": {
+  "method": "GET",
+  "path": "/api/incidents/by-number/{number}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "incident_fields": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "incident_report": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/report",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "incident_runs": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/runs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "inspect_from_catalogue": {
+  "method": "POST",
+  "path": "/api/packs/catalogue/{pack_id}/inspect",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "inspect_pack": {
+  "method": "POST",
+  "path": "/api/packs/inspect",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "install_connector": {
+  "method": "POST",
+  "path": "/api/automation/connectors",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "keep_as_credential": {
+  "method": "POST",
+  "path": "/api/automation/instances/{connection_id}/credentials",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "link_artifact": {
+  "method": "POST",
+  "path": "/api/artifacts/{artifact_id}/links",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "link_messages": {
+  "method": "POST",
+  "path": "/api/mailboxes/{mailbox_id}/link",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "linked_incidents": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/linked",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_annotations": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/annotations",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_approvals": {
+  "method": "GET",
+  "path": "/api/automation/approvals",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_artifacts": {
+  "method": "GET",
+  "path": "/api/artifacts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_audit": {
+  "method": "GET",
+  "path": "/api/audit",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "audit.read"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_branches": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}/branches",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_capa_rules": {
+  "method": "GET",
+  "path": "/api/capa-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_captures": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/captures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_connections": {
+  "method": "GET",
+  "path": "/api/automation/instances",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_connectors": {
+  "method": "GET",
+  "path": "/api/automation/connectors",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_credentials": {
+  "method": "GET",
+  "path": "/api/automation/credentials",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_dashboards": {
+  "method": "GET",
+  "path": "/api/dashboards",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_detections": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/detections",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_enrichment_sources": {
+  "method": "GET",
+  "path": "/api/enrichment/sources",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_evidence_sources": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/sources",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_fields": {
+  "method": "GET",
+  "path": "/api/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_filters": {
+  "method": "GET",
+  "path": "/api/filters",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_flirt_signatures": {
+  "method": "GET",
+  "path": "/api/flirt-signatures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_found": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/iocs/found",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_history": {
+  "method": "GET",
+  "path": "/api/iocs/lists/{list_id}/history",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_incidents": {
+  "method": "GET",
+  "path": "/api/incidents",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_instances": {
+  "method": "GET",
+  "path": "/api/automation/connectors/{connector_id}/instances",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_items": {
+  "method": "GET",
+  "path": "/api/packs/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_jobs": {
+  "method": "GET",
+  "path": "/api/bulk",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_keys": {
+  "method": "GET",
+  "path": "/api/keys",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_library": {
+  "method": "GET",
+  "path": "/api/iocs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_lists": {
+  "method": "GET",
+  "path": "/api/lists",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_logons": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/logons",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_mappers": {
+  "method": "GET",
+  "path": "/api/mappers",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_messages": {
+  "method": "GET",
+  "path": "/api/mailboxes/{mailbox_id}/messages",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_model_views": {
+  "method": "GET",
+  "path": "/api/model-view",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_notifications": {
+  "method": "GET",
+  "path": "/api/notifications",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_packs": {
+  "method": "GET",
+  "path": "/api/packs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_playbooks": {
+  "method": "GET",
+  "path": "/api/automation/playbooks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_playground_entries": {
+  "method": "GET",
+  "path": "/api/playground",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_preprocess_rules": {
+  "method": "GET",
+  "path": "/api/preprocess-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_process_hosts": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/processes/hosts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_processes": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/processes",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_records": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/evidence/records",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_requests": {
+  "method": "GET",
+  "path": "/api/captures/{capture_id}/requests",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_runs": {
+  "method": "GET",
+  "path": "/api/automation/runs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_script_signatures": {
+  "method": "GET",
+  "path": "/api/script-signatures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_scripts": {
+  "method": "GET",
+  "path": "/api/automation/scripts",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "list_sessions": {
+  "method": "GET",
+  "path": "/api/users/{user_id}/sessions",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_sigma_rules": {
+  "method": "GET",
+  "path": "/api/sigma/rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_tasks": {
+  "method": "GET",
+  "path": "/api/tasks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_timers": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/timers",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_types": {
+  "method": "GET",
+  "path": "/api/incident-types",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_user_names": {
+  "method": "GET",
+  "path": "/api/users/names",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_users": {
+  "method": "GET",
+  "path": "/api/users",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_versions": {
+  "method": "GET",
+  "path": "/api/automation/playbooks/{playbook_id}/versions",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_war_room_entries": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/war-room",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_webhooks": {
+  "method": "GET",
+  "path": "/api/webhooks",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "list_yara_rules": {
+  "method": "GET",
+  "path": "/api/yara-rules",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read",
+    "rules.manage"
+   ],
+   "safe_default": true
+  }
+ },
+ "listincident_iocs": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/iocs",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "lists": {
+  "method": "GET",
+  "path": "/api/iocs/lists",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "login": {
+  "method": "POST",
+  "path": "/api/auth/login",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "login_code": {
+  "method": "POST",
+  "path": "/api/auth/login/code",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "logout": {
+  "method": "POST",
+  "path": "/api/auth/logout",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "lookup_artifact": {
+  "method": "GET",
+  "path": "/api/artifacts/lookup",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "lookup_ioc": {
+  "method": "GET",
+  "path": "/api/iocs/lookup",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "lookup_user": {
+  "method": "GET",
+  "path": "/api/users/lookup",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "mail_source": {
+  "method": "GET",
+  "path": "/api/mails/{sha256}/source",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "make_metrics_token": {
+  "method": "POST",
+  "path": "/api/health/metrics-token",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "mapper_targets": {
+  "method": "GET",
+  "path": "/api/mappers/targets",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "me": {
+  "method": "GET",
+  "path": "/api/auth/me",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "mirror_of_fetched": {
+  "method": "GET",
+  "path": "/api/fetch/{connection_id}/mirror",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "mirror_queue": {
+  "method": "GET",
+  "path": "/api/mirror/queue",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "move_timer": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/timers/{field}/{what}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "my_sessions": {
+  "method": "GET",
+  "path": "/api/auth/sessions",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "narrowed_chart": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/chart",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "object_to_file": {
+  "method": "POST",
+  "path": "/api/artifacts/{artifact_id}/objects/sample",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "object_to_sample": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/captures/{capture_id}/objects/sample",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "open_session": {
+  "method": "POST",
+  "path": "/api/browser/sessions",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "open_upload": {
+  "method": "POST",
+  "path": "/api/uploads",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "order_rules": {
+  "method": "PUT",
+  "path": "/api/preprocess-rules/order",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "pack_logo": {
+  "method": "GET",
+  "path": "/api/packs/{pack_id}/logo",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "parse_text": {
+  "method": "POST",
+  "path": "/api/iocs/parse",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "patch_incident": {
+  "method": "PATCH",
+  "path": "/api/incidents/{incident_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "plan_artifacts": {
+  "method": "POST",
+  "path": "/api/artifacts/bulk/plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": true
+  }
+ },
+ "plan_incidents": {
+  "method": "POST",
+  "path": "/api/incidents/bulk/plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": true
+  }
+ },
+ "plan_indicators": {
+  "method": "POST",
+  "path": "/api/iocs/bulk/plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": true
+  }
+ },
+ "plan_press": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/script-buttons/plan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "press_status": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/script-buttons/status",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
+ "preview_attachment": {
+  "method": "POST",
+  "path": "/api/mails/{sha256}/attachments/{path}/preview",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "push_branch": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/branches/{branch_id}/push",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "put_archive_settings": {
+  "method": "PUT",
+  "path": "/api/settings/archive",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "put_automation_settings": {
+  "method": "PUT",
+  "path": "/api/automation/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "put_bulk_settings": {
+  "method": "PUT",
+  "path": "/api/bulk/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "put_found_indicator_settings": {
+  "method": "PUT",
+  "path": "/api/iocs/found/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "put_instance": {
+  "method": "PUT",
+  "path": "/api/iocs/found/instances/{connection_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "put_mark": {
+  "method": "PUT",
+  "path": "/api/incidents/{incident_id}/evidence/marks",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "put_part": {
+  "method": "PUT",
+  "path": "/api/uploads/{upload_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "put_settings": {
+  "method": "PUT",
+  "path": "/api/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "put_state": {
+  "method": "PUT",
+  "path": "/api/automation/state",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "quick_view": {
+  "method": "GET",
+  "path": "/api/incidents/{incident_id}/quick",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "raw_answer": {
+  "method": "GET",
+  "path": "/api/enrichment/raw",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_again": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/again",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_backups": {
+  "method": "GET",
+  "path": "/api/backups",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_catalogue": {
+  "method": "GET",
+  "path": "/api/packs/catalogue",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_chain": {
+  "method": "GET",
+  "path": "/api/audit/chain",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "audit.read"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_encryption": {
+  "method": "GET",
+  "path": "/api/storage/encryption",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_forwarding": {
+  "method": "GET",
+  "path": "/api/audit/forwarding",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_health": {
+  "method": "GET",
+  "path": "/api/health/details",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_keys": {
+  "method": "GET",
+  "path": "/api/system/keys",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_notifications": {
+  "method": "POST",
+  "path": "/api/notifications/read",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "read_policy": {
+  "method": "GET",
+  "path": "/api/auth/policy",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_recovery": {
+  "method": "GET",
+  "path": "/api/recovery",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_rotation_plan": {
+  "method": "GET",
+  "path": "/api/system/keys/{name}/rotation",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_storage": {
+  "method": "GET",
+  "path": "/api/storage",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "read_upload_session": {
+  "method": "GET",
+  "path": "/api/uploads/{upload_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "write"
+   ],
+   "safe_default": true
+  }
+ },
+ "read_workers": {
+  "method": "GET",
+  "path": "/api/workers",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "ready": {
+  "method": "GET",
+  "path": "/api/ready",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "reanalyse_capture": {
+  "method": "POST",
+  "path": "/api/captures/{capture_id}/reanalyse",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "reanalyse_mail": {
+  "method": "POST",
+  "path": "/api/mails/{sha256}/reanalyse",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "reanalyse_sample": {
+  "method": "POST",
+  "path": "/api/samples/{sha256}/reanalyse",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "recheck_rules": {
+  "method": "POST",
+  "path": "/api/sigma/rules/recheck",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "recovery_codes": {
+  "method": "POST",
+  "path": "/api/auth/second-factor/recovery-codes",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "refresh_catalogue": {
+  "method": "POST",
+  "path": "/api/packs/catalogue/refresh",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_capture": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/captures/{capture_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_connector_logo": {
+  "method": "DELETE",
+  "path": "/api/automation/connectors/{connector_id}/logo",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_found": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/iocs/found/remove",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_indicators": {
+  "method": "POST",
+  "path": "/api/iocs/remove",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_item": {
+  "method": "DELETE",
+  "path": "/api/lists/{name}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_list_items": {
+  "method": "POST",
+  "path": "/api/iocs/lists/{list_id}/items/remove",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_mail": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/mails/{sha256}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_metrics_token": {
+  "method": "DELETE",
+  "path": "/api/health/metrics-token",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "remove_pack": {
+  "method": "DELETE",
+  "path": "/api/packs/{pack_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_sample": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/samples/{sha256}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "remove_source": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "replace_items": {
+  "method": "PUT",
+  "path": "/api/lists/{name}/items",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "request_rotation": {
+  "method": "POST",
+  "path": "/api/system/keys/{name}/rotation",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "rescan": {
+  "method": "POST",
+  "path": "/api/urls/{scan_id}/rescan",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "reset_last_run": {
+  "method": "POST",
+  "path": "/api/fetch/{connection_id}/reset",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "reset_rule": {
+  "method": "POST",
+  "path": "/api/sigma/rules/{rule_id}/reset",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "reset_second_factor": {
+  "method": "POST",
+  "path": "/api/users/{user_id}/second-factor/reset",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "resolve_step": {
+  "method": "POST",
+  "path": "/api/automation/runs/{run_id}/steps/{step_id}/resolve",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "restore_found": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/iocs/found/restore",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "restore_signature": {
+  "method": "POST",
+  "path": "/api/script-signatures/{signature_id}/restore",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "restore_version": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/versions/{number}/restore",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "resume_fetching": {
+  "method": "POST",
+  "path": "/api/fetch/{connection_id}/resume",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "retry_bulk_job": {
+  "method": "POST",
+  "path": "/api/bulk/{job_id}/retry",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write",
+    "automation.run",
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "retry_mirror_job": {
+  "method": "POST",
+  "path": "/api/mirror/queue/{job_id}/retry",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "revoke_key": {
+  "method": "DELETE",
+  "path": "/api/keys/{key_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "run": {
+  "method": "POST",
+  "path": "/api/query",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "run_backup": {
+  "method": "POST",
+  "path": "/api/backups/run",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "run_playbook": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/run",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "run_playground_line": {
+  "method": "POST",
+  "path": "/api/playground/command",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "run_press": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/script-buttons/run",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "run_test": {
+  "method": "POST",
+  "path": "/api/recovery/test",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "run_war_room_line": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/war-room/command",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "sample_strings": {
+  "method": "GET",
+  "path": "/api/samples/{sha256}/strings",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "save_annotation": {
+  "method": "PUT",
+  "path": "/api/samples/{sha256}/annotations/{addr}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "save_classifier": {
+  "method": "PUT",
+  "path": "/api/classifiers/{connection_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "save_mapper": {
+  "method": "PUT",
+  "path": "/api/mappers",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "save_script_version": {
+  "method": "POST",
+  "path": "/api/automation/scripts/{script_id}/versions",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "save_version": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/versions",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "scan_now": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/iocs/found/scan",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "schema": {
+  "method": "GET",
+  "path": "/api/query/schema",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "screenshot": {
+  "method": "GET",
+  "path": "/api/urls/{scan_id}/screenshot",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "script": {
+  "method": "GET",
+  "path": "/api/urls/{scan_id}/scripts/{index}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "search": {
+  "method": "GET",
+  "path": "/api/search",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "search_model_views": {
+  "method": "GET",
+  "path": "/api/model-view/search",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "second_factor": {
+  "method": "GET",
+  "path": "/api/auth/second-factor",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "session_action": {
+  "method": "POST",
+  "path": "/api/browser/sessions/{session_id}/action",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "session_network": {
+  "method": "GET",
+  "path": "/api/browser/sessions/{session_id}/network",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "session_state": {
+  "method": "GET",
+  "path": "/api/auth/session",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "session_stay": {
+  "method": "POST",
+  "path": "/api/auth/session/stay",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "set_artifact_expiry": {
+  "method": "PUT",
+  "path": "/api/artifacts/{artifact_id}/expiry",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_catalogue": {
+  "method": "PUT",
+  "path": "/api/packs/catalogue/address",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_connector_logo": {
+  "method": "PUT",
+  "path": "/api/automation/connectors/{connector_id}/logo",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_data_allow": {
+  "method": "PUT",
+  "path": "/api/automation/playbooks/{playbook_id}/data-allow",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_default_filter": {
+  "method": "PUT",
+  "path": "/api/filters/default/{entity}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_egress": {
+  "method": "PUT",
+  "path": "/api/automation/playbooks/{playbook_id}/egress",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_enabled": {
+  "method": "PUT",
+  "path": "/api/automation/playbooks/{playbook_id}/enabled",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_fetching": {
+  "method": "PUT",
+  "path": "/api/fetch/{connection_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_guard": {
+  "method": "PUT",
+  "path": "/api/enrichment/guard",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_incident_fields": {
+  "method": "PATCH",
+  "path": "/api/incidents/{incident_id}/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_keylog": {
+  "method": "PUT",
+  "path": "/api/captures/{capture_id}/keylog",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_pointers": {
+  "method": "PUT",
+  "path": "/api/lists/pointers",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_tags": {
+  "method": "PUT",
+  "path": "/api/incidents/{incident_id}/war-room/{entry_id}/tags",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "settable_fields": {
+  "method": "GET",
+  "path": "/api/bulk/fields",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "share_dashboard": {
+  "method": "PUT",
+  "path": "/api/dashboards/{dashboard_id}/sharing",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "dashboards.share"
+   ],
+   "safe_default": false
+  }
+ },
+ "share_filter": {
+  "method": "PUT",
+  "path": "/api/filters/{filter_id}/sharing",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "shared_iocs": {
+  "method": "GET",
+  "path": "/api/iocs/shared",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "skip_task": {
+  "method": "POST",
+  "path": "/api/tasks/{task_id}/skip",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "start_mirror": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/mirror",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "start_sample_capabilities": {
+  "method": "POST",
+  "path": "/api/samples/{sha256}/capabilities",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "start_sample_code": {
+  "method": "POST",
+  "path": "/api/samples/{sha256}/code",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "status": {
+  "method": "GET",
+  "path": "/api/previews/status",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "stop_check": {
+  "method": "POST",
+  "path": "/api/iocs/checks/{check_id}/stop",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "stop_mirror": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/mirror",
+  "tool": {
+   "changes_outside": true,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "stop_run": {
+  "method": "POST",
+  "path": "/api/automation/runs/{run_id}/stop",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": false
+  }
+ },
+ "switch_rule": {
+  "method": "PATCH",
+  "path": "/api/sigma/rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "switch_rules": {
+  "method": "POST",
+  "path": "/api/sigma/rules/bulk",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "sync_mirror": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/mirror/sync",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "tag_artifact": {
+  "method": "PUT",
+  "path": "/api/artifacts/{artifact_id}/tags",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "tag_indicators": {
+  "method": "POST",
+  "path": "/api/iocs/tags",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "take_base": {
+  "method": "POST",
+  "path": "/api/recovery/base",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "take_out_of_archive": {
+  "method": "DELETE",
+  "path": "/api/incidents/{incident_id}/archive",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "incidents.archive"
+   ],
+   "safe_default": false
+  }
+ },
+ "test_connection": {
+  "method": "POST",
+  "path": "/api/automation/instances/{connection_id}/test",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "test_destination": {
+  "method": "POST",
+  "path": "/api/backups/destination/test",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "test_forwarding": {
+  "method": "POST",
+  "path": "/api/audit/forwarding/test",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "test_keys": {
+  "method": "POST",
+  "path": "/api/automation/instances/{connection_id}/keys/test",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "test_script": {
+  "method": "POST",
+  "path": "/api/automation/scripts/{script_id}/test",
+  "tool": {
+   "changes_outside": true,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "try_classifier": {
+  "method": "POST",
+  "path": "/api/classifiers/try",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "try_mapper": {
+  "method": "POST",
+  "path": "/api/mappers/try",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "connectors.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "try_rule": {
+  "method": "POST",
+  "path": "/api/sigma/rules/try",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "try_rules": {
+  "method": "POST",
+  "path": "/api/preprocess-rules/try",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "turn_off": {
+  "method": "POST",
+  "path": "/api/auth/second-factor/off",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "uninstall_plan": {
+  "method": "GET",
+  "path": "/api/packs/{pack_id}/uninstall",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "content.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "unlink_artifact": {
+  "method": "DELETE",
+  "path": "/api/artifacts/{artifact_id}/links/{incident_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": true,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_branch": {
+  "method": "PUT",
+  "path": "/api/automation/playbooks/{playbook_id}/branches/{branch_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_capa_rule": {
+  "method": "PUT",
+  "path": "/api/capa-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_connection": {
+  "method": "PUT",
+  "path": "/api/automation/instances/{connection_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "update_credential": {
+  "method": "PUT",
+  "path": "/api/automation/credentials/{credential_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "update_dashboard": {
+  "method": "PUT",
+  "path": "/api/dashboards/{dashboard_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_field": {
+  "method": "PATCH",
+  "path": "/api/fields/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_filter": {
+  "method": "PUT",
+  "path": "/api/filters/{filter_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "read"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_flirt_signature": {
+  "method": "PUT",
+  "path": "/api/flirt-signatures/{signature_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_list": {
+  "method": "PUT",
+  "path": "/api/lists/{name}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "lists.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_playbook": {
+  "method": "PUT",
+  "path": "/api/automation/playbooks/{playbook_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_preprocess_rule": {
+  "method": "PUT",
+  "path": "/api/preprocess-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_script": {
+  "method": "PUT",
+  "path": "/api/automation/scripts/{script_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_script_signature": {
+  "method": "PUT",
+  "path": "/api/script-signatures/{signature_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_sigma_rule": {
+  "method": "PUT",
+  "path": "/api/sigma/rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_type": {
+  "method": "PUT",
+  "path": "/api/incident-types/{type_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "incidents.configure"
+   ],
+   "safe_default": false
+  }
+ },
+ "update_user": {
+  "method": "PATCH",
+  "path": "/api/users/{user_id}",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "update_yara_rule": {
+  "method": "PUT",
+  "path": "/api/yara-rules/{rule_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_artifact": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/upload",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_capture": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/captures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_mail": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/mails",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_mailbox": {
+  "method": "POST",
+  "path": "/api/artifacts/mailboxes",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_sample": {
+  "method": "POST",
+  "path": "/api/incidents/{incident_id}/samples",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "write"
+   ],
+   "safe_default": false
+  }
+ },
+ "upload_signature": {
+  "method": "POST",
+  "path": "/api/flirt-signatures",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "validate_capa_rule": {
+  "method": "POST",
+  "path": "/api/capa-rules/validate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "validate_graph": {
+  "method": "POST",
+  "path": "/api/automation/playbooks/{playbook_id}/validate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.edit"
+   ],
+   "safe_default": false
+  }
+ },
+ "validate_sigma_rule": {
+  "method": "POST",
+  "path": "/api/sigma/rules/validate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "validate_signature": {
+  "method": "POST",
+  "path": "/api/script-signatures/validate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "validate_yara_rule": {
+  "method": "POST",
+  "path": "/api/yara-rules/validate",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "rules.manage"
+   ],
+   "safe_default": false
+  }
+ },
+ "verify_backup": {
+  "method": "POST",
+  "path": "/api/backups/{backup_id}/verify",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "verify_chain": {
+  "method": "POST",
+  "path": "/api/audit/chain/verify",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "audit.read"
+   ],
+   "safe_default": false
+  }
+ },
+ "write_backup_settings": {
+  "method": "PUT",
+  "path": "/api/backups/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "write_forwarding": {
+  "method": "PUT",
+  "path": "/api/audit/forwarding",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "write_passphrase": {
+  "method": "PUT",
+  "path": "/api/backups/passphrase",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "write_policy": {
+  "method": "PUT",
+  "path": "/api/auth/policy",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "write_recovery_settings": {
+  "method": "PUT",
+  "path": "/api/recovery/settings",
+  "tool": {
+   "exclude": true
+  }
+ },
+ "write_thresholds": {
+  "method": "PUT",
+  "path": "/api/health/thresholds",
+  "tool": {
+   "exclude": true
+  }
+ }
+}

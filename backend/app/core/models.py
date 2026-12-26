@@ -64,6 +64,8 @@ class User(Base):
     # Something the person is told once, at their next sign-in ("reset": an
     # administrator reset their second factor).
     signin_notice: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    # The person's username in MAGI, when it differs from the username here (None otherwise).
+    magi_username: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
 
 
 class Session(Base):

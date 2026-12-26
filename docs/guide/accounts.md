@@ -49,6 +49,8 @@ A second factor is a six-digit code from an authenticator app, asked after your 
     - **New password**: for someone who forgot theirs. It signs the account out and ends the wait its failed sign-ins earned.
     - **Disabled**: cannot sign in, signed out at once; everything it did stays. Use it when somebody leaves.
 
+    - **Username in MAGI**: only when the person's username there differs from the one here. MAGI finds their account by it.
+
 ![The accounts, one being edited](../img/guide/accounts-2-accounts.png)
 
 Each row says **Second factor**, **No second factor**, or **Second factor required**. Its menu has:

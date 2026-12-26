@@ -6,7 +6,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from app.automation import nik_actions
 from app.core import permissions
+from app.core.db import SessionLocal
 from app.core.permissions import ALL, ROLE_PERMISSIONS, ROLES, RoleError, clean_roles, permissions_of
 from app.main import app as fastapi_app
 from tests.conftest import make_key
@@ -213,3 +215,59 @@ def test_the_admin_who_imports_a_file_is_not_changed_by_it(admin: TestClient):
     backup["users"][0]["roles"] = ["viewer"]
     assert admin.post("/api/backup/import", json=backup).status_code == 200
     assert admin.get("/api/auth/me").json()["user"]["roles"] == ["admin"]
+
+
+def test_a_key_that_reads_looks_up_one_account(admin: TestClient):
+    made = _user(admin, "Vera", roles=["viewer"])
+    viewer = TestClient(admin.app)
+    key = make_key(admin, label="magi", roles=["viewer"])
+
+    def look(**params):
+        return viewer.get("/api/users/lookup", headers=key, params=params)
+
+    found = look(username="vERA")
+    assert found.status_code == 200
+    assert found.json() == {
+        "exists": True,
+        "id": made["id"],
+        "username": "Vera",
+        "display_name": "Vera",
+        "disabled": False,
+        "roles": ["viewer"],
+        "magi_username": None,
+    }
+    assert look(username="nobody").json() == {"exists": False}
+    assert look(magi_username="vera.r").json() == {"exists": False}
+
+    changed = admin.patch(f"/api/users/{made['id']}", json={"magiUsername": " Vera.R ", "disabled": True})
+    assert changed.status_code == 200 and changed.json()["user"]["magi_username"] == "Vera.R"
+    by_magi = look(magi_username="vera.r").json()
+    assert by_magi["username"] == "Vera" and by_magi["disabled"] is True and by_magi["magi_username"] == "Vera.R"
+    listed = {u["username"]: u["magi_username"] for u in admin.get("/api/users").json()["users"]}
+    assert listed == {"admin": None, "Vera": "Vera.R"}
+
+    assert look().status_code == 422
+    assert look(username="vera", magi_username="vera.r").status_code == 422
+    assert look(username="  ").status_code == 422
+    assert look(username="a\x07b").status_code == 422
+    assert look(username="x" * 201).status_code == 422
+    assert TestClient(admin.app).get("/api/users/lookup?username=vera").status_code == 401
+
+
+def test_the_automation_account_is_not_found_by_the_lookup(admin: TestClient):
+    with SessionLocal() as db:
+        nik_actions.system_user(db)
+        db.commit()
+    assert admin.get("/api/users/lookup?username=nik-automation").json() == {"exists": False}
+
+
+def test_a_username_in_magi_is_one_accounts_and_can_be_taken_away(admin: TestClient):
+    first = _user(admin, "anna", magiUsername="a.smith")
+    assert first["magi_username"] == "a.smith"
+    second = _user(admin, "bruno")
+    path = f"/api/users/{second['id']}"
+    assert admin.patch(path, json={"magiUsername": "A.Smith"}).status_code == 400
+    assert admin.patch(path, json={"magiUsername": "x" * 201}).status_code == 400
+    assert admin.patch(path, json={"magiUsername": "a\tb"}).status_code == 400
+    assert admin.patch(f"/api/users/{first['id']}", json={"magiUsername": ""}).json()["user"]["magi_username"] is None
+    assert admin.patch(path, json={"magiUsername": "a.smith"}).status_code == 200

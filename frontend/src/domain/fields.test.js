@@ -72,6 +72,7 @@ test('a value is shown and typed as its type says', () => {
   // The status is shown as the list shows it; any other choice as it was written.
   assert.equal(formatValue({ name: 'status', type: 'choice' }, 'in_progress'), 'in progress')
   assert.equal(formatValue(field('choice'), 'needs_review'), 'needs_review')
+  assert.equal(formatValue({ name: 'verdict', type: 'choice' }, 'false_positive'), 'False positive')
   assert.equal(formatValue(field('text'), ''), '')
   assert.equal(formatValue(field('text'), undefined), '')
 

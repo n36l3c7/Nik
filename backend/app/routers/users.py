@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm.attributes import flag_modified
@@ -44,12 +44,15 @@ from ..core.security import (
     now_iso,
     optional_principal,
     principal,
+    reader_principal,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 # Minimum password length enforced server-side.
 MIN_PASSWORD_LENGTH = 8
+# The longest name of an account a request may give (here or in MAGI).
+NAME_MAX = 200
 
 
 def _wanted_roles(roles: list[str] | None) -> list[str] | None:
@@ -78,6 +81,22 @@ def _name_taken(db: OrmSession, username: str, except_id: str | None = None) -> 
     """Case-insensitive duplicate check."""
     existing = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
     return existing is not None and existing.id != except_id
+
+
+def _magi_username(db: OrmSession, given: str | None, except_id: str | None = None) -> str | None:
+    """The username in MAGI as it is stored (None for an empty one). It is one account's alone,
+    whatever the case, so that looking it up finds one person."""
+    name = (given or "").strip()
+    if not name:
+        return None
+    if len(name) > NAME_MAX or not name.isprintable():
+        raise HTTPException(
+            status_code=400, detail=f"A username in MAGI is printable text of {NAME_MAX} characters at most"
+        )
+    other = db.scalar(select(User).where(func.lower(User.magi_username) == name.lower(), User.id != (except_id or "")))
+    if other is not None:
+        raise HTTPException(status_code=400, detail="Another account has this username in MAGI")
+    return name
 
 
 def _active_admins(db: OrmSession, except_id: str | None = None) -> int:
@@ -150,6 +169,7 @@ def create_user(body: UserCreate, request: Request, db: OrmSession = Depends(get
         roles=roles,
         created_at=now_iso(),
         created_by=created_by,
+        magi_username=_magi_username(db, body.magiUsername),
     )
     db.add(user)
     audit.record(
@@ -179,6 +199,38 @@ def list_user_names(_caller: Principal = Depends(principal), db: OrmSession = De
     """The usernames an incident can be assigned to (any signed-in user or key)."""
     names = db.scalars(select(User.username).where(User.disabled.is_(False)).order_by(func.lower(User.username))).all()
     return {"names": list(names)}
+
+
+@router.get("/lookup")
+def lookup_user(
+    username: str | None = Query(default=None, min_length=1, max_length=NAME_MAX),
+    magi_username: str | None = Query(default=None, min_length=1, max_length=NAME_MAX),
+    _caller: Principal = Depends(reader_principal),
+    db: OrmSession = Depends(get_db),
+) -> dict:
+    """Whether one account exists, by its username or by its username in MAGI (give one of the two).
+
+    For a system that has to know a person has an account here, without being an admin and without
+    reading the whole list. A name that no account has is answered ``{"exists": false}``, and so is
+    the automation engine's own account. Either name is matched whatever its case.
+    """
+    given = [value for value in (username, magi_username) if value is not None]
+    if len(given) != 1 or not given[0].strip() or not given[0].strip().isprintable():
+        raise HTTPException(status_code=422, detail="Give one of username and magi_username: a name")
+    column = User.username if username is not None else User.magi_username
+    found = db.scalar(select(User).where(func.lower(column) == given[0].strip().lower()))
+    if found is None or stored_roles(found.roles) == [SYSTEM_ROLE]:
+        return {"exists": False}
+    return {
+        "exists": True,
+        "id": found.id,
+        "username": found.username,
+        # Accounts have no other name of their own.
+        "display_name": found.username,
+        "disabled": bool(found.disabled),
+        "roles": stored_roles(found.roles),
+        "magi_username": found.magi_username,
+    }
 
 
 @router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
@@ -256,6 +308,12 @@ def update_user(
                 f'renamed from "{target.username}"' + (f" ({moved} assigned incidents follow)" if moved else "")
             )
             target.username = username
+
+    if body.magiUsername is not None:
+        magi_username = _magi_username(db, body.magiUsername, except_id=target.id)
+        if magi_username != target.magi_username:
+            changes.append(f'username in MAGI "{magi_username}"' if magi_username else "username in MAGI removed")
+            target.magi_username = magi_username
 
     if roles != current_roles:
         changes.append(f"roles {', '.join(current_roles) or 'none'} → {', '.join(roles)}")

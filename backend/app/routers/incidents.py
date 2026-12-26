@@ -140,6 +140,13 @@ def _shown(row: Incident, source: dict[str, Any] | None = None) -> dict[str, Any
         "archivedBy": row.archived_by,
         # The time zone it is read in; empty is the one of Nik (Settings → business hours).
         "tz": row.tz or "",
+        # Its TLP, always stated (7.4): the field ``tlp`` when it is set, TLP:AMBER otherwise, as
+        # the report does. Whoever passes the incident on decides by it, so it is never left out.
+        "tlp": field_registry.tlp_of(row),
+        # The verdict of an analyst, its confidence, its note and who gave it: null when unset.
+        **field_registry.verdict_of(row),
+        # Where a person opens it, from the address of this server.
+        "web_url": field_registry.web_url(row),
     }
 
 
@@ -166,6 +173,11 @@ def _summary(r: Any, source: dict[str, Any] | None) -> dict[str, Any]:
         "updatedAt": r.updated_at,
         "archivedAt": r.archived_at,
         "archivedBy": r.archived_by,
+        "tlp": field_registry.tlp_of(r),
+        **{
+            name: value for name, value in field_registry.verdict_of(r).items() if name in field_registry.VERDICT_FIELDS
+        },
+        "web_url": field_registry.web_url(r),
     }
 
 
@@ -188,6 +200,14 @@ def _field_changes(partial: dict[str, Any]) -> dict[str, Any]:
         changes.update(sent or {})
     if "type" in partial:
         changes["type"] = partial.pop("type")
+    # The TLP and the verdict are fields too, wherever they are written; the address, and who gave
+    # the verdict, are the server's to say: what a client sends of them is left out.
+    for name in ("tlp", "verdict", "verdict_confidence", "verdict_note"):
+        if name in partial:
+            changes[name] = partial.pop(name)
+    partial.pop("verdict_source", None)
+    changes.pop("verdict_source", None)
+    partial.pop("web_url", None)
     return changes
 
 

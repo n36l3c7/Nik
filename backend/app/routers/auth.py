@@ -292,12 +292,31 @@ def logout(
 
 
 @router.get("/me", response_model=SignedIn, response_model_exclude_none=True)
-def me(request: Request, user: User = Depends(current_user), db: OrmSession = Depends(get_db)) -> dict:
-    """Return the signed-in user with its ``roles`` and the ``permissions``
-    they grant, or 401 if there is no valid session. ``user.secondFactorRequired``
-    with ``user.secondFactor`` false means the account can do nothing but set
-    its second factor up."""
-    return _signed_in(db, user, current_session(request), signin_policy.load(db))
+def me(
+    request: Request,
+    caller: security.Principal = Depends(security.principal),
+    db: OrmSession = Depends(get_db),
+) -> dict:
+    """Return the caller with its ``roles`` and the ``permissions`` they grant, or 401.
+
+    For a person: the signed-in user and the state of the session. ``user.secondFactorRequired``
+    with ``user.secondFactor`` false means the account can do nothing but set its second factor up.
+
+    For an API key (7.4): a key is not an account, so ``user`` is the key itself, with
+    ``username`` ``api:<label>`` (the name the audit log gives it), ``key`` true, its roles and
+    its permissions; there is no ``session``. An integration asks this to learn whose key it holds.
+    """
+    if caller.user is None:
+        return {
+            "user": {
+                "id": caller.actor,
+                "username": caller.actor,
+                "roles": caller.roles,
+                "permissions": sorted(caller.permissions),
+                "key": True,
+            }
+        }
+    return _signed_in(db, caller.user, current_session(request), signin_policy.load(db))
 
 
 # --------------------------------------------------------------------------- #
