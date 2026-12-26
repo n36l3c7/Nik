@@ -20,6 +20,7 @@ The notes and the uploads of an incident also keep their answer themselves, as t
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 from datetime import timedelta
 from typing import Any
@@ -27,6 +28,7 @@ from typing import Any
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
+from .config import settings
 from .models import IdempotencyRecord
 from .security import now_iso, utcnow
 
@@ -41,22 +43,36 @@ IN_PROGRESS_SECONDS = 300
 _RUNNING = 0  # ``status_code`` of a request still being worked on
 
 
+def _digest(data: bytes) -> str:
+    """A fingerprint only this server can compute.
+
+    What is kept in the database is made from keys, sessions and bodies, and a body may hold a
+    password: a plain hash of it could be guessed at by whoever reads the table. Keyed with the
+    server's secret it cannot. A changed secret only makes the kept records unknown.
+    """
+    return hmac.new(_secret(), data, hashlib.sha256).hexdigest()
+
+
+def _secret() -> bytes:
+    return hashlib.sha256(b"nik idempotency\n" + settings.SECRET_KEY.encode()).digest()
+
+
 def record_key(caller: str, method: str, path: str, key: str) -> str:
     """What a key is stored under: never the key itself, and never the same for two callers."""
-    return "v2:" + hashlib.sha256("\n".join((caller, method, path, key)).encode()).hexdigest()
+    return "v2:" + _digest("\n".join((caller, method, path, key)).encode())
 
 
 def caller_of(api_key: str | None, session: str | None) -> str | None:
     """Who sends the request, as far as telling two callers apart needs; None for nobody."""
     if api_key:
-        return "key:" + hashlib.sha256(api_key.encode()).hexdigest()
+        return "key:" + _digest(api_key.encode())
     if session:
-        return "session:" + hashlib.sha256(session.encode()).hexdigest()
+        return "session:" + _digest(session.encode())
     return None
 
 
 def body_hash(body: bytes | None) -> str:
-    return "" if body is None else hashlib.sha256(body).hexdigest()
+    return "" if body is None else _digest(body)
 
 
 def begin(session_factory: Any, stored_as: str, request_hash: str) -> tuple[str, Any]:
