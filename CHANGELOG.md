@@ -47,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An account can carry its username in MAGI**, when it differs
   (**Accounts**, `magiUsername`).
 
+- **The MAGI pack.** A connector for [MAGI](https://github.com/n36l3c7/MAGI)
+  with the blocks **start-session**, **ask**, **wait-for-answer**,
+  **get-run**, **stop-run** and **answer-question**, and the playbook
+  *MAGI triage*: a new incident of high or critical severity is analysed by
+  MAGI, the answer becomes a note with its TLP, the verdict is written on
+  the incident, and a false positive of high confidence is proposed for
+  closing through an approval. Written from MAGI 0.23 and not yet run
+  against one. See the new guide page **MAGI**.
+
 ### Changed
 
 - **The names of the operations in the OpenAPI document are stable and

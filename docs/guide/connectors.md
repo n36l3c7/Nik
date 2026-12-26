@@ -171,7 +171,7 @@ Each was written from what the vendor publishes and tested against recorded answ
 | Confluence Cloud · Data Center | An e-mail and an API token · a personal access token | — |
 | Bitbucket Cloud · Data Center | An e-mail and an API token · an HTTP access token | — |
 
-Threat-intelligence sources (VirusTotal, AbuseIPDB, urlscan.io…) are connectors too: see [Threat intelligence](threat-intel.md).
+Threat-intelligence sources (VirusTotal, AbuseIPDB, urlscan.io…) are connectors too: see [Threat intelligence](threat-intel.md). The **MAGI** pack lets a playbook ask [MAGI](magi.md) about an incident.
 
 ??? info "Before turning a fetch on"
     - **Jira** compares times in JQL to the minute, in the time zone of the account that signs in: with an account outside UTC the first cycle starts some hours off.

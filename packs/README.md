@@ -37,7 +37,7 @@ API and is tested against recorded exchanges
 
 `connectors/<id>/logo.png` is the mark of the product, shown beside the
 connector and on the card of the pack. Each is the vendor's own file, scaled
-to 256 px and not otherwise changed. They are trademarks of their owners and
+to 256 px and not otherwise changed (MAGI's is its own SVG). They are trademarks of their owners and
 are used only to say which product a pack is for; they are not covered by
 the licence of this repository.
 
@@ -57,6 +57,7 @@ the licence of this repository.
 | greynoise | `www.greynoise.io` (the icon of the site) |
 | shodan | `www.shodan.io` (the icon of the site) |
 | safebrowsing | `safebrowsing.google.com` (its logo file) |
+| magi | the icon of MAGI's web application (`frontend/public/favicon.svg`) |
 
 MalwareBazaar, URLhaus, ThreatFox and RDAP have no logo: abuse.ch publishes
 only wordmarks, which cannot be read at the size of a card, and RDAP is a

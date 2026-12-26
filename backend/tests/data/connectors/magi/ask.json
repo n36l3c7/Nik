@@ -1,0 +1,41 @@
+{
+  "args": {
+    "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "question": "Which other hosts did the account reach?",
+    "playbook_run_id": "c4a1e7b29d3f4a6e8b0c2d4f6a8e0c13",
+    "playbook_step_id": "ask"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/integrations/nik/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90/questions",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        },
+        "json": {
+          "question": "Which other hosts did the account reach?",
+          "playbook_run_id": "c4a1e7b29d3f4a6e8b0c2d4f6a8e0c13",
+          "playbook_step_id": "ask"
+        }
+      },
+      "response": {
+        "status": 201,
+        "json": {
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "run_id": "3e5c7a90-1d2b-4c4f-9e6a-8b0d2f4a6c88",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "created": false,
+          "autonomy": true
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "run_id": "3e5c7a90-1d2b-4c4f-9e6a-8b0d2f4a6c88",
+    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "created": false,
+    "autonomy": true
+  }
+}

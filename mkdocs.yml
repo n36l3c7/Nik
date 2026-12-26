@@ -123,6 +123,7 @@ nav:
           - War Room commands: guide/commands.md
           - Connectors and mirroring: guide/connectors.md
           - Content packs: guide/packs.md
+          - MAGI: guide/magi.md
       - Build your own:
           - guide/build/index.md
           - A playbook from scratch: guide/build/playbook.md

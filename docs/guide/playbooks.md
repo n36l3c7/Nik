@@ -220,7 +220,7 @@ They are in the list from the first start, marked *shipped with Nik* and **off**
 | **Weekly re-check of the watched lists** | Monday 06:30 UTC | Asks the sources again about every watched indicator; mails what changed | A Mail instance with SMTP, your address in *Send the report*, its domain in the playbook's hosts |
 | **Disk almost full notice** | `storage.low` | Mails how much of the evidence disk is free | As above |
 
-Two more come with content packs: **Incident to ticketing** (ServiceNow pack) and **Malicious indicator to a block list** (Bitbucket Cloud pack). See [Content packs](packs.md).
+Others come with content packs, among them: **Incident to ticketing** (ServiceNow pack), **Malicious indicator to a block list** (Bitbucket Cloud pack) and **MAGI analysis of a serious incident** ([MAGI](magi.md) pack). See [Content packs](packs.md).
 
 The two that send a message ship with `soc@example.org`: a dry run says `example.org` is not among the hosts the playbook may reach, which reminds you to put your own.
 
