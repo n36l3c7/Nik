@@ -76,6 +76,7 @@ from .routers import (
     mails,
     mappers,
     mirror,
+    model_view,
     network,
     packs,
     playground,
@@ -179,6 +180,10 @@ TAGS_METADATA = [
     {
         "name": "keys",
         "description": "The keys of the server: where each comes from, what it protects, changing one (admins).",
+    },
+    {
+        "name": "model-view",
+        "description": "Every screen as one document a language model reads: Markdown, exact values, links, TLP.",
     },
     {"name": "health", "description": "Liveness probe; for administrators, the health page of the server."},
 ]
@@ -497,6 +502,8 @@ app.include_router(indicators_found.router, prefix="/api")
 app.include_router(mailboxes.router, prefix="/api")
 app.include_router(iocs.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
+# Every screen as one document a language model reads (app/modelview).
+app.include_router(model_view.router, prefix="/api")
 app.include_router(query.router, prefix="/api")
 app.include_router(automation.router, prefix="/api")
 app.include_router(automation.incident_router, prefix="/api")

@@ -139,6 +139,10 @@ A system that drives Nik on behalf of a language model, such as [MAGI](https://g
 
 None of this is permission: a key does what its roles grant, whatever the document says of an operation.
 
+### Screens as documents
+
+`GET /api/model-view` and the routes under it give every screen as one document for a model: see [Views for a language model](model-view.md).
+
 ### Calls made on behalf of somebody
 
 A system that calls with one key for many people says who asked in headers, and Nik writes them at the end of the audit entry of every change the call makes:

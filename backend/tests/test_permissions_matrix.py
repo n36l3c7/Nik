@@ -31,6 +31,12 @@ from app.main import app as fastapi_app
 from tests.conftest import make_key
 
 EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
+    # The views for a language model: any caller may ask, and each view is refused where the
+    # routes it reads refuse (app/modelview).
+    ("GET", "/api/model-view"): "signed-in",
+    ("GET", "/api/model-view/search"): "signed-in",
+    ("GET", "/api/model-view/{kind}"): "signed-in",
+    ("GET", "/api/model-view/{kind}/{item_id}"): "signed-in",
     ("GET", "/api/openapi.json"): "public",
     ("GET", "/api/docs"): "public",
     ("GET", "/docs/oauth2-redirect"): "public",

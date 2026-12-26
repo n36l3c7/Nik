@@ -16,9 +16,11 @@ Each works without the other.
 
 What MAGI needs from Nik is in [The API as tools](../reference/api.md#the-api-as-tools): the description of every operation, and the headers by which its changes are marked in the audit log with who asked and who approved. An incident always states its `tlp` and its `web_url`; MAGI reads the incident again before each question and each step, so a TLP raised in Nik counts at once.
 
+To read a screen, MAGI asks for its [view for a language model](../reference/model-view.md): the incident, its War Room, its evidence, an analysis, a run, each as one document with its TLP and with the text that came from outside marked as such.
+
 ## Set it up
 
-1. In Nik, create an account for MAGI (for example `magi`, with the role `analyst`; not an administrator) and an [API key](accounts.md#api-keys) of that account.
+1. In Nik, create an [API key](accounts.md#api-keys) for MAGI (for example `magi`) with the role `analyst`, not an administrator. A key is not an account: in the audit log its work is `api:magi`, and `GET /api/auth/me` tells MAGI so.
 2. In MAGI, set up the Nik integration with Nik's address and that key, and switch on the operations the model may use.
 3. In MAGI, for playbooks: choose a service user and create a key of it with the single scope `integrations.nik.sessions`; set `MAGI_PUBLIC_URL`.
 4. In Nik, install the **MAGI** pack ([Content packs](packs.md)), then add an instance of the connector under **Settings › Connectors** with MAGI's address and the key of step 3, and press **Test**.

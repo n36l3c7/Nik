@@ -154,6 +154,7 @@ nav:
       - Events: reference/events.md
       - Connector and pack format: reference/connector-format.md
       - API: reference/api.md
+      - Views for a language model: reference/model-view.md
       - Security: reference/security.md
       - Architecture: reference/architecture.md
       - Developer guide: reference/developer.md

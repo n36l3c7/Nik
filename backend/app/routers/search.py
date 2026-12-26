@@ -27,6 +27,7 @@ from sqlalchemy import text as sql_text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session as OrmSession
 
+from .. import fields as field_registry
 from ..core.db import get_db
 from ..core.models import EvidenceRecord, EvidenceSource, Incident, IocEntry, Sample
 from ..core.security import Principal, reader_principal
@@ -37,6 +38,7 @@ EVIDENCE_SHOWN = 20
 EVIDENCE_SECONDS = 3
 EVIDENCE_ROWS = 500_000
 EVIDENCE_MIN = 3  # a trigram index needs three characters
+TLP_INCIDENTS = 500  # the incidents behind an answer whose TLP is looked at
 
 
 def _like(text: str) -> str:
@@ -140,6 +142,7 @@ def search(
             Incident.updated_at,
             Incident.number,
             Incident.archived_at,
+            Incident.fields,
         )
         .where(
             or_(
@@ -181,8 +184,23 @@ def search(
 
     found, cut = _evidence(db, pattern) if len(text) >= EVIDENCE_MIN else ([], False)
 
+    # The TLP of what was found (7.4): of each incident, and of the answer as a whole, which is the
+    # strictest of the incidents anything in it comes from. Whoever passes the answer on decides by it.
+    levels = [field_registry.tlp_of_fields(fields) for *_, fields in incidents]
+    behind = {record["incidentId"] for record in found}
+    if iocs:
+        pairs = or_(*[(IocEntry.type == kind) & (IocEntry.value == value) for kind, value, _ in iocs])
+        behind.update(db.scalars(select(IocEntry.incident_id).where(pairs).distinct().limit(TLP_INCIDENTS + 1)).all())
+    if len(behind) > TLP_INCIDENTS:  # too many to look at: nobody knows, so the strictest
+        levels.append(field_registry.TLP[-1])
+    elif behind:
+        levels += [
+            field_registry.tlp_of_fields(fields)
+            for fields in db.scalars(select(Incident.fields).where(Incident.id.in_(behind))).all()
+        ]
     return {
         "query": text,
+        "tlp": max(levels, key=field_registry.TLP.index) if levels else field_registry.DEFAULT_TLP,
         "incidents": [
             {
                 "id": i,
@@ -194,8 +212,9 @@ def search(
                 "updatedAt": updated,
                 # The archived incidents are found here, and marked.
                 "archived": bool(archived_at),
+                "tlp": field_registry.tlp_of_fields(fields),
             }
-            for i, name, host, user, os, updated, number, archived_at in incidents
+            for i, name, host, user, os, updated, number, archived_at, fields in incidents
         ],
         "iocs": [{"type": kind, "value": value, "incidents": n} for kind, value, n in iocs],
         "samples": [

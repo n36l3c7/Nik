@@ -688,7 +688,11 @@ DEFAULT_TLP = "amber"
 def tlp_of(incident: Any) -> str:
     """The TLP of an incident, always one of ``TLP``: the field when it holds a level, AMBER when
     it is empty or holds anything else."""
-    fields = getattr(incident, "fields", None)
+    return tlp_of_fields(getattr(incident, "fields", None))
+
+
+def tlp_of_fields(fields: Any) -> str:
+    """The same, from the fields of an incident as they are stored."""
     value = fields.get("tlp") if isinstance(fields, dict) else None
     return value if value in TLP else DEFAULT_TLP
 

@@ -2162,6 +2162,32 @@
    "safe_default": true
   }
  },
+ "get_model_view": {
+  "method": "GET",
+  "path": "/api/model-view/{kind}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
+ "get_model_view_of": {
+  "method": "GET",
+  "path": "/api/model-view/{kind}/{item_id}",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
+   ],
+   "safe_default": true
+  }
+ },
  "get_page": {
   "method": "GET",
   "path": "/api/incidents/{incident_id}/evidence/sources/{source_id}/page",
@@ -3122,6 +3148,19 @@
    "kind": "read",
    "permission": [
     "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "list_model_views": {
+  "method": "GET",
+  "path": "/api/model-view",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
    ],
    "safe_default": true
   }
@@ -4644,6 +4683,19 @@
    "kind": "read",
    "permission": [
     "read"
+   ],
+   "safe_default": true
+  }
+ },
+ "search_model_views": {
+  "method": "GET",
+  "path": "/api/model-view/search",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "signed-in"
    ],
    "safe_default": true
   }
