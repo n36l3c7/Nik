@@ -185,10 +185,14 @@ def test_a_command_that_changes_something_outside_asks_first(admin: TestClient):
     incident(admin)
     asked = typed(admin, "!test-block host=evil.example")
     assert asked.status_code == 409
+    sentence = "test-block changes something outside Nik: confirm to run it"
     assert asked.json() == {
-        "detail": "test-block changes something outside Nik: confirm to run it",
+        "detail": sentence,
         "needsConfirm": True,
         "command": "test-block",
+        "code": "conflict",
+        "message": sentence,
+        "details": {"command": "test-block", "needsConfirm": True},
     }
     assert room(admin) == []  # nothing was written, nothing ran
     done = ran(admin, "!test-block host=evil.example", confirm=True)

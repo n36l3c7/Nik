@@ -43,6 +43,8 @@ def test_summary_view_includes_os_without_document_body(admin: TestClient):
             "updatedAt": "",
             "archivedAt": None,
             "archivedBy": None,
+            "tlp": "amber",
+            "web_url": "/incident/s1",
         }
     ]
 

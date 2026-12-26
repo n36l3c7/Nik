@@ -47,7 +47,8 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/auth/login"): "public",
     ("POST", "/api/auth/login/code"): "public",
     ("POST", "/api/auth/logout"): "public",
-    ("GET", "/api/auth/me"): "session",
+    # A person's session, or an API key asking whose key it is (7.4).
+    ("GET", "/api/auth/me"): "signed-in",
     ("GET", "/api/auth/session"): "session",
     ("POST", "/api/auth/session/stay"): "session",
     ("GET", "/api/auth/sessions"): "session",

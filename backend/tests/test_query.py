@@ -523,14 +523,14 @@ def test_the_incident_list_takes_a_query_and_the_older_parameters_still_work(adm
     # What cannot be read is a 422 that says where and why, in a fixed sentence.
     res = admin.get("/api/incidents", params={"q": "status:open and stauts:closed"})
     assert res.status_code == 422
+    sentence = '"stauts" is not a field of incidents: did you mean "status"?'
+    query = {"code": "unknown_field", "position": 16, "message": sentence, "suggestion": "status"}
     assert res.json() == {
-        "detail": '"stauts" is not a field of incidents: did you mean "status"?',
-        "query": {
-            "code": "unknown_field",
-            "position": 16,
-            "message": '"stauts" is not a field of incidents: did you mean "status"?',
-            "suggestion": "status",
-        },
+        "detail": sentence,
+        "query": query,
+        "code": "unprocessable",
+        "message": sentence,
+        "details": {"query": query},
     }
     assert admin.get("/api/incidents", params={"q": '(name:"x'}).json()["query"]["code"] == "unclosed_quote"
     assert admin.get("/api/incidents", params={"q": "x" * 2001}).status_code == 422

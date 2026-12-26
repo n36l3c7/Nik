@@ -21,3 +21,40 @@ def bulk_mark() -> str:
     """What an audit entry of a change made by a bulk job ends with ("" outside one)."""
     job = bulk.get()
     return f" · bulk {job[:8]}" if job else ""
+
+
+# --- a call made on behalf of a session of MAGI --------------------------------------------------
+
+# What MAGI says of a call it makes with its API key: the session and the run it belongs to, the
+# person who asked and, for a change, the person who approved it. It is what the caller says, so
+# it is written down and never believed: what the call may do is decided by the key alone.
+MAGI_HEADERS = {
+    "session": "x-magi-session",
+    "run": "x-magi-run",
+    "for": "x-magi-on-behalf-of",
+    "approved by": "x-magi-approved-by",
+}
+_MAGI_MAX = 120
+
+magi: ContextVar[dict[str, str] | None] = ContextVar("nik_magi_call", default=None)
+
+
+def magi_of(headers) -> dict[str, str] | None:
+    """What the ``X-MAGI-*`` headers of a request say, cleaned; None when there is none."""
+    said: dict[str, str] = {}
+    for name, header in MAGI_HEADERS.items():
+        value = headers.get(header)
+        if value:
+            # One line of printable characters, no separator of the audit entry in it.
+            text = "".join(ch for ch in str(value) if ch.isprintable() and ch != "·").strip()
+            if text:
+                said[name] = text[:_MAGI_MAX]
+    return said or None
+
+
+def magi_mark() -> str:
+    """What an audit entry of a change asked through MAGI ends with ("" for any other)."""
+    said = magi.get()
+    if not said:
+        return ""
+    return " · MAGI " + ", ".join(f"{name} {said[name]}" for name in MAGI_HEADERS if name in said)

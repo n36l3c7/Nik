@@ -650,6 +650,23 @@ def stored_fields(incident: Incident) -> dict[str, Any]:
     return shown
 
 
+# What an incident that states no TLP is taken to have, as the report does.
+DEFAULT_TLP = "amber"
+
+
+def tlp_of(incident: Any) -> str:
+    """The TLP of an incident, always one of ``TLP``: the field when it holds a level, AMBER when
+    it is empty or holds anything else."""
+    fields = getattr(incident, "fields", None)
+    value = fields.get("tlp") if isinstance(fields, dict) else None
+    return value if value in TLP else DEFAULT_TLP
+
+
+def web_url(incident: Any) -> str:
+    """The address of the page of an incident, from the address of the server."""
+    return f"/incident/{incident.id}"
+
+
 _DOC_KEYS = frozenset(name for name, spec in SYSTEM_FIELDS.items() if spec.where.startswith("doc:"))
 
 

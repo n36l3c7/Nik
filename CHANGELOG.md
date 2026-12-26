@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The API can be driven as tools, by MAGI or by any system that acts for a
+  language model.** `/api/openapi.json` now says of every operation whether
+  it reads or writes, the permission it asks for, whether it reaches other
+  systems, whether it cannot be undone, and whether Nik suggests it may run
+  without a person's approval (`x-nik-tool`). Sign-in, keys, users,
+  credentials, backups, settings and webhooks say they must never be tools.
+  It is information for the caller: what a key may do is still decided by
+  its roles alone.
+- **One error body.** Every answer that is not a 2xx has `code`, `message`
+  and `details`. `detail` is still there for clients written before.
+- **`Idempotency-Key` on every `POST`.** A request sent again with the same
+  key by the same caller is done once and gets the first answer back; with
+  another body it is refused, and it never runs beside the first.
+- **An incident always states its TLP and its address.** `tlp` is the field
+  TLP when it is set and `amber` otherwise, on the incident and on the rows
+  of the list, and it can be written like any key of the incident.
+  `web_url` is the page of the incident.
+- **An API key can ask whose key it is.** `GET /api/auth/me` answers a key
+  with its name in the audit log (`api:<label>`), its roles and its
+  permissions.
+- **A change asked through MAGI says so in the audit log.** The headers
+  `X-MAGI-Session`, `X-MAGI-Run`, `X-MAGI-On-Behalf-Of` and
+  `X-MAGI-Approved-By` of a call made with an API key are written at the end
+  of the audit entry of what the call changes. They are never believed: the
+  key decides what the call may do.
+
+### Changed
+
+- **The names of the operations in the OpenAPI document are stable and
+  short** (`create_incident` instead of `create_incident_api_incidents_post`).
+  A client generated from the document gets new method names when it is
+  generated again; the addresses, the requests and the answers are the same.
+- The key of an `Idempotency-Key` is of its caller and of its address: two
+  callers that send the same key no longer get each other's answer.
+
 ## [7.3.0] - 2026-12-21
 
 ### Added

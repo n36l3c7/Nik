@@ -140,6 +140,11 @@ def _shown(row: Incident, source: dict[str, Any] | None = None) -> dict[str, Any
         "archivedBy": row.archived_by,
         # The time zone it is read in; empty is the one of Nik (Settings → business hours).
         "tz": row.tz or "",
+        # Its TLP, always stated (7.4): the field ``tlp`` when it is set, TLP:AMBER otherwise, as
+        # the report does. Whoever passes the incident on decides by it, so it is never left out.
+        "tlp": field_registry.tlp_of(row),
+        # Where a person opens it, from the address of this server.
+        "web_url": field_registry.web_url(row),
     }
 
 
@@ -166,6 +171,8 @@ def _summary(r: Any, source: dict[str, Any] | None) -> dict[str, Any]:
         "updatedAt": r.updated_at,
         "archivedAt": r.archived_at,
         "archivedBy": r.archived_by,
+        "tlp": field_registry.tlp_of(r),
+        "web_url": field_registry.web_url(r),
     }
 
 
@@ -188,6 +195,10 @@ def _field_changes(partial: dict[str, Any]) -> dict[str, Any]:
         changes.update(sent or {})
     if "type" in partial:
         changes["type"] = partial.pop("type")
+    # The TLP is a field too, wherever it is written; the address is the server's to say.
+    if "tlp" in partial:
+        changes["tlp"] = partial.pop("tlp")
+    partial.pop("web_url", None)
     return changes
 
 

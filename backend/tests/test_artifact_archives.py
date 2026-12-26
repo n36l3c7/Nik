@@ -172,7 +172,7 @@ def test_a_protected_zip_is_tried_with_infected_and_then_asks_for_its_password(a
 def test_what_is_not_a_zip_or_is_too_much_is_refused_without_asking_for_a_password(admin: TestClient, monkeypatch):
     key = make_key(admin, roles=["analyst"])
     refused = admin.post(URL, headers=key, files={"file": ("x.zip", b"PK\\x03\\x04 and nothing more")})
-    assert refused.status_code == 422 and "code" not in refused.json()
+    assert refused.status_code == 422 and refused.json()["code"] == "unprocessable"
     assert admin.post(URL, headers=key, files={"file": ("x.zip", b"")}).status_code == 400
     many = plain({f"{number}.txt": b"x" for number in range(unpack.MEMBERS_MAX + 1)})
     assert admin.post(URL, headers=key, files={"file": ("many.zip", many)}).status_code == 422
@@ -317,7 +317,7 @@ def test_a_protected_or_broken_rar_keeps_nothing_and_says_why(admin: TestClient,
     answer = admin.post(URL, headers=key, files={"file": ("locked.rar", locked)})
     assert answer.status_code == 422 and "protected by a password" in answer.json()["detail"]
     # No password is asked for: Nik has none it could use on a RAR.
-    assert "code" not in answer.json()
+    assert answer.json()["code"] == "unprocessable"
     assert admin.get(f"/api/artifacts/file-{sha(locked)}", headers=key).status_code == 404
 
     broken = a_rar(rar_worker, {}, salt=b"broken", error="This is not a RAR archive Nik can open (truncated)")

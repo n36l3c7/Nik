@@ -28,8 +28,10 @@ from . import archive, artifact_jobs, key_rotation, store_seal, urlscan_queue, w
 # makes the dependency explicit and order-independent.)
 from .core import (
     models,  # noqa: F401
+    tools,
     vault,
 )
+from .core.api_layer import api_layer
 from .core.config import settings as app_settings
 from .core.db import SEEDING_LOCK, Base, SessionLocal, engine, get_db, one_process
 from .core.observability import metrics_response, observability_middleware, setup_logging
@@ -222,6 +224,21 @@ async def same_origin_only(request: Request, call_next):
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+
+# Outside everything above, the rate limit and the cross-site check included, so that what they
+# refuse leaves with the same error body as what a route refuses: errors, Idempotency-Key and the
+# mark of a call made on behalf of MAGI (core/api_layer.py).
+app.middleware("http")(api_layer)
+
+
+def _openapi() -> dict:
+    """The OpenAPI document, with what makes each operation a tool (core/tools.py)."""
+    if app.openapi_schema is None:
+        app.openapi_schema = tools.complete(app, FastAPI.openapi(app))
+    return app.openapi_schema
+
+
+app.openapi = _openapi
 
 
 @app.on_event("startup")

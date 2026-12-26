@@ -98,9 +98,11 @@ class UserOut(BaseModel):
     roles: list[str] = []
     # Everything the roles grant together.
     permissions: list[str] = []
-    createdAt: str
+    # Empty for an API key, which ``GET /api/auth/me`` answers as the caller it is (``key`` true).
+    createdAt: str = ""
     createdBy: Optional[str] = None
     disabled: bool = False
+    key: bool = False
     # Whether the account has a second factor, and whether its roles ask for one.
     secondFactor: bool = False
     secondFactorRequired: bool = False

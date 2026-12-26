@@ -56,7 +56,7 @@ A route asks for a permission, never for a role. A caller may do what its roles 
 | `POST /api/auth/login` | `{ username, password }`; 10 attempts a minute per address |
 | `POST /api/auth/login/code` | `{ code }` or `{ recoveryCode }`, after a password that answered `secondFactor` |
 | `POST /api/auth/logout` | Ends the session |
-| `GET /api/auth/me` | The signed-in caller, its roles and permissions |
+| `GET /api/auth/me` | The caller, its roles and permissions. For an API key (7.4): `user.username` is `api:<label>`, the name the audit log gives it, `user.key` is true and there is no `session` |
 | `GET /api/auth/bootstrap` | Whether any account exists. While none does, the first `POST /api/users` needs no authentication and creates an admin |
 
 For an account with a second factor, the right password opens no session: the answer is `{ "secondFactor": { "kinds": ["totp"], "recoveryCodes": true, "seconds": 300 } }` and a cookie good only for `/api/auth/login/code`. After five failures in a row (per account and per address) attempts are answered 429 with `Retry-After`.
@@ -77,13 +77,82 @@ For an account with a second factor, the right password opens no session: the an
 | Concurrency | `GET` returns an `ETag` (the incident's revision). Send it back as `If-Match` on `PATCH`: a stale write gets 412; read again, apply, retry |
 | Conditional GET | `If-None-Match` answers 304 while nothing changed |
 | Partial updates | `application/merge-patch+json` (RFC 7396): `{"flags": {"<key>": null}}` removes one flag. `application/json` replaces the given top-level fields |
-| Idempotency | An `Idempotency-Key` header on `POST` notes and uploads makes retries safe |
+| Idempotency | An `Idempotency-Key` header on any `POST` makes a retry safe ([below](#idempotency)) |
+| Errors | Every answer that is not a 2xx has `code`, `message` and `details` ([below](#errors)) |
+| TLP | An incident always states `tlp` (`clear`, `green`, `amber`, `amber+strict`, `red`): the field **TLP** when it is set, `amber` otherwise. It is written like any key of the incident (`PATCH` `{ "tlp": "red" }`) and goes through the field. `web_url` is the address of its page, from the address of the server |
 | Background jobs | `?async=true` on an upload answers `202 { jobId }`; poll `GET /api/jobs/{jobId}` |
 | Work in progress | The state of a disassembly, capa, a capture, a scan or a mailbox carries `work`: `{state, attempts, interruptedAt, resumedAt, progress, note}` |
 | Rate limit | 600 requests a minute per client address ([`RATE_LIMIT_DEFAULT`](configuration.md#RATE_LIMIT_DEFAULT)), 10 for sign-in; 429 beyond |
 | Tracing | Every answer carries `X-Request-ID` |
 | Background requests | A client holding a session can send `X-Nik-Background` on requests it makes by itself: they do not count as use of the session |
 | Versioning | The current API is v1 under `/api`; a breaking change would ship under a new prefix |
+
+## Errors
+
+An answer that is not a 2xx has the same body whatever refused the request:
+
+```json
+{ "code": "not_found", "message": "Incident not found", "details": null, "detail": "Incident not found" }
+```
+
+| Key | Holds |
+| --- | --- |
+| `code` | A word a program compares. By status: `bad_request` (400), `not_authenticated` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `precondition_failed` (412), `too_large` (413), `unprocessable` (422), `too_many_requests` (429), `server_error` (500). A route may give its own: `validation_error` (a value of the request was refused), `cross_site`, `admin_network`, `second_factor_required`, `zip_password_required`, `idempotency_key_reused`… |
+| `message` | The same, as a sentence for a person |
+| `details` | What a program may need beside, or `null`. For `validation_error`, the list of the values refused: `loc` (where), `msg`, `type` |
+| `detail` | What Nik answered before 7.4, kept for clients written then: the sentence, or the list of `details` |
+
+Whatever else a route adds to its refusal (`query` for a query that cannot be read, `archived`, `errors`) stays where it was and is also under `details`.
+
+## Idempotency
+
+A client that cannot tell whether its `POST` arrived sends it again with the same `Idempotency-Key` (1 to 200 characters, of its choosing: a playbook run and step, a uuid).
+
+- The first 2xx answer is kept for a day. The same key from the same caller (the same API key, or the same session), to the same address and with the same body gets it back, with `Idempotency-Replayed: true`, and nothing is done twice.
+- The same key with another body is refused: 422 `idempotency_key_reused`.
+- While the first request is still being worked on the second gets 409 `idempotency_in_progress` with `Retry-After`.
+- An answer that is not a 2xx is not kept: the request can be sent again and is tried again.
+- Only JSON answers up to 256 kB are kept; an answer that is a file is not. The body of a multipart request (an upload) is not compared: the key alone tells it.
+
+Webhooks by token (`/api/automation/hooks/…`) and the sign-in routes do not take the header.
+
+## The API as tools
+
+A system that drives Nik on behalf of a language model, such as [MAGI](https://github.com/n36l3c7/MAGI), builds one tool from each operation of `/api/openapi.json`. For that the document says of every operation (7.4):
+
+- **`operationId`**: a stable name in `snake_case`, one for each operation (`create_incident`, `list_war_room_entries`). Before 7.4 it was the name FastAPI makes up (`create_incident_api_incidents_post`): a client generated from the document gets new method names when it is generated again.
+- **`x-nik-tool`**:
+
+    | Key | Holds |
+    | --- | --- |
+    | `kind` | `read` or `write`. A `POST` that only computes, checks or searches (`/api/query`, `…/validate`, `…/plan`, `…/try`) is `read` |
+    | `permission` | The permissions that let a caller in: one of them is enough. `signed-in` is any key |
+    | `changes_outside` | `true` when it may reach other systems: run a playbook or a command, look an indicator up at a source, visit an address, mirror, fetch |
+    | `destructive` | `true` when it cannot be undone or stands for many changes: a `DELETE`, an archive, a bulk action, an import, a reset |
+    | `safe_default` | What Nik suggests about running it without a person's approval: `true` only for a read an analyst may make, that reaches nothing outside and hands out no file. Whoever configures the other system has the last word |
+
+    An operation that must never be a tool says only `{ "exclude": true }`: sign-in, keys, users and roles, credentials and the instances of connectors, backups and recovery, settings, webhooks and hooks, health and storage, and everything only a person's session may call.
+
+- **Errors**: every operation answers `default` with the [error body](#errors).
+- **`Idempotency-Key`** on every `POST`.
+
+None of this is permission: a key does what its roles grant, whatever the document says of an operation.
+
+### Calls made on behalf of somebody
+
+A system that calls with one key for many people says who asked in headers, and Nik writes them at the end of the audit entry of every change the call makes:
+
+| Header | Says |
+| --- | --- |
+| `X-MAGI-Session`, `X-MAGI-Run` | The session of MAGI and the answer the call belongs to |
+| `X-MAGI-On-Behalf-Of` | The person who asked |
+| `X-MAGI-Approved-By` | For a change, the person who approved it |
+
+```text
+api:magi · incident.update · Updated status of "Phishing to finance" · MAGI session 5d6c…, run a41f…, for anna.b, approved by marco.r
+```
+
+They are read only beside an API key, cut to 120 characters each, and they are what the caller says: they are written down, never believed, and give nothing the key does not.
 
 ## Main routes
 
