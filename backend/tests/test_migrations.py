@@ -1953,3 +1953,47 @@ def test_migration_0060_adds_the_password_of_a_collection_and_takes_it_away_agai
     command.upgrade(cfg, "head")
     with engine.connect() as conn:
         assert "zip_password" in _names(conn, "evidence_sources", "columns")
+
+
+def test_migration_0061_adds_the_username_in_magi_and_the_verdict_to_the_shipped_side_panel(tmp_path, monkeypatch):
+    from app.core.db import Base
+
+    engine = sa.create_engine("sqlite:///" + str(tmp_path / "old.db").replace("\\", "/"))
+    Base.metadata.create_all(engine)
+    before = ["status", "severity", "owner", "ticket", "occurred", "tlp"]
+    arranged = ["status", "tlp"]
+
+    def layout(fields):
+        return json.dumps({"sections": [{"id": "key", "key": True, "fields": fields}], "tabs": [], "hidden": []})
+
+    def panel(conn, type_id):
+        held = conn.execute(sa.text("SELECT layout FROM incident_types WHERE id = :id"), {"id": type_id}).scalar_one()
+        return json.loads(held)["sections"][0]["fields"]
+
+    with engine.begin() as conn:
+        conn.execute(sa.text("ALTER TABLE users DROP COLUMN magi_username"))  # the table as 0060 left it
+        for type_id, fields in (("shipped", before), ("arranged", arranged)):
+            conn.execute(
+                sa.text(
+                    "INSERT INTO incident_types (id, name, description, colour, icon, fields, layout, sla,"
+                    " close_reasons, builtin, auto_run, created_at, updated_at, updated_by)"
+                    " VALUES (:id, :id, '', 'slate', '', '[]', :layout, '[]', '[]', 0, 0, '', '', 'nik')"
+                ),
+                {"id": type_id, "layout": layout(fields)},
+            )
+    import app.core.db
+
+    monkeypatch.setattr(app.core.db, "engine", engine)
+    cfg = Config("alembic.ini")
+    command.stamp(cfg, "0060_zip_password")
+    command.upgrade(cfg, "0061_verdict_magi_username")
+    command.stamp(cfg, "0060_zip_password")
+    command.upgrade(cfg, "0061_verdict_magi_username")  # again: nothing to do
+    with engine.connect() as conn:
+        assert "magi_username" in _names(conn, "users", "columns")
+        assert panel(conn, "shipped") == [*before, "verdict", "verdict_confidence"]
+        assert panel(conn, "arranged") == arranged
+    command.downgrade(cfg, "0060_zip_password")
+    with engine.connect() as conn:
+        assert "magi_username" not in _names(conn, "users", "columns")
+        assert panel(conn, "shipped") == before

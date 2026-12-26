@@ -3477,6 +3477,13 @@
    "safe_default": true
   }
  },
+ "lookup_user": {
+  "method": "GET",
+  "path": "/api/users/lookup",
+  "tool": {
+   "exclude": true
+  }
+ },
  "mail_source": {
   "method": "GET",
   "path": "/api/mails/{sha256}/source",

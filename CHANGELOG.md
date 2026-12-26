@@ -35,6 +35,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the audit entry of what the call changes. They are never believed: the
   key decides what the call may do.
 
+- **An incident has a verdict.** `verdict` (false positive, true positive,
+  undetermined), `verdict_confidence` (0 to 100) and `verdict_note` are
+  fields of every incident: in the facts of its page, in the API at the top
+  level of the incident, in `incident.updated` and in playbooks
+  (`{{ incident.verdict }}`, **Set a field of the incident**).
+  `verdict_source` says who gave it and is set by the server. A side panel a
+  team arranged itself is left as it is: add the fields in the type.
+- **`GET /api/users/lookup`** tells a key with `read` whether one account
+  exists, by `username` or `magi_username`, without listing the others.
+- **An account can carry its username in MAGI**, when it differs
+  (**Accounts**, `magiUsername`).
+
 ### Changed
 
 - **The names of the operations in the OpenAPI document are stable and

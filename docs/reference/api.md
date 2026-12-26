@@ -80,6 +80,7 @@ For an account with a second factor, the right password opens no session: the an
 | Idempotency | An `Idempotency-Key` header on any `POST` makes a retry safe ([below](#idempotency)) |
 | Errors | Every answer that is not a 2xx has `code`, `message` and `details` ([below](#errors)) |
 | TLP | An incident always states `tlp` (`clear`, `green`, `amber`, `amber+strict`, `red`): the field **TLP** when it is set, `amber` otherwise. It is written like any key of the incident (`PATCH` `{ "tlp": "red" }`) and goes through the field. `web_url` is the address of its page, from the address of the server |
+| Verdict | An incident always states `verdict` (`false_positive`, `true_positive`, `undetermined`), `verdict_confidence` (a whole number from 0 to 100), `verdict_note` and `verdict_source`, each `null` when unset. The first three are written like any key of the incident and go through their fields; `verdict_source` is written by the server (a username, or `api:<label>`) when the verdict or its confidence changes, and what a client sends of it is dropped. The rows of `view=summary` hold the verdict and its confidence |
 | Background jobs | `?async=true` on an upload answers `202 { jobId }`; poll `GET /api/jobs/{jobId}` |
 | Work in progress | The state of a disassembly, capa, a capture, a scan or a mailbox carries `work`: `{state, attempts, interruptedAt, resumedAt, progress, note}` |
 | Rate limit | 600 requests a minute per client address ([`RATE_LIMIT_DEFAULT`](configuration.md#RATE_LIMIT_DEFAULT)), 10 for sign-in; 429 beyond |
@@ -230,7 +231,8 @@ Swagger at `/api/docs` has every route and parameter. These are the ones most sc
 | Route | Does |
 | --- | --- |
 | `GET`, `POST /api/users` | Accounts (admin): `{ username, password, roles }`, the password 8 characters at least |
-| `PATCH /api/users/{id}` | `{ username, roles, password, disabled }`; a new password, roles or disabling end its sessions |
+| `PATCH /api/users/{id}` | `{ username, roles, password, disabled, magiUsername }`; a new password, roles or disabling end its sessions. `magiUsername` is the person's username in MAGI when it differs (empty removes it), one account's alone; it can be given to `POST` too |
+| `GET /api/users/lookup` | Whether one account exists (any key or account that reads): `?username=` or `?magi_username=`, not both, whatever the case. `{ "exists": false }`, or `exists`, `id`, `username`, `display_name`, `disabled`, `roles`, `magi_username` |
 | `DELETE /api/users/{id}` | Never the caller's own nor the last admin |
 | `PUT /api/users/me/password` | Change one's own password |
 | `POST /api/users/{id}/second-factor/reset` | Take another account's second factor away (signed-in admin only) |

@@ -66,6 +66,16 @@ export function nameProblem(name, fields) {
   return null
 }
 
+// The choices of a system field that are words of the program: what a person reads instead of them.
+const CHOICE_LABELS = {
+  verdict: { false_positive: 'False positive', true_positive: 'True positive', undetermined: 'Undetermined' },
+}
+
+/** A choice of a field as a person reads it (the choice itself when it has no other words). */
+export function choiceLabel(field, value) {
+  return CHOICE_LABELS[field?.name]?.[value] ?? String(value)
+}
+
 /** What a field holds, as a line of text ("" when it holds nothing). */
 export function formatValue(field, value) {
   if (isEmpty(value) && value !== false && value !== 0) return ''
@@ -74,7 +84,7 @@ export function formatValue(field, value) {
       return value ? 'yes' : 'no'
     case 'choice':
       // The status is stored as a word of the program (in_progress): it is shown as the list shows it.
-      return field.name === 'status' ? statusLabel(value) : String(value)
+      return field.name === 'status' ? statusLabel(value) : choiceLabel(field, value)
     case 'timer':
       // Started and stopped, never typed: what it holds in a few words (the side panel reads the clock).
       return storedTimer(value)

@@ -31,6 +31,8 @@ ANALYST_NEVER_TOOLS = {
     ("GET", "/api/iocs/found/settings"),
     ("GET", "/api/automation/instances"),
     ("PUT", "/api/settings"),
+    # Whether an account exists: for the system that integrates with Nik, not a tool of a model.
+    ("GET", "/api/users/lookup"),
 }
 
 

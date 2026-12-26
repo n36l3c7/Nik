@@ -64,6 +64,7 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/users"): "first-run",
     ("GET", "/api/users"): ("admin",),
     ("GET", "/api/users/names"): "signed-in",
+    ("GET", "/api/users/lookup"): ("read",),
     ("PUT", "/api/users/me/password"): "session",
     ("PATCH", "/api/users/{user_id}"): ("admin",),
     ("DELETE", "/api/users/{user_id}"): ("admin",),

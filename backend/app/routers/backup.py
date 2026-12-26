@@ -112,6 +112,7 @@ def export_backup(caller: Principal = Depends(admin_principal), db: OrmSession =
                 "roles": stored_roles(u.roles),
                 "createdAt": u.created_at,
                 "createdBy": u.created_by,
+                **({"magiUsername": u.magi_username} if u.magi_username else {}),
             }
             for u in users
         ],
@@ -205,6 +206,7 @@ def import_backup(
                     roles=_backup_roles(u),
                     created_at=str(u.get("createdAt") or now_iso()),
                     created_by=u.get("createdBy"),
+                    magi_username=str(u.get("magiUsername") or "")[:200] or None,
                 )
             )
             added["users"] += 1
