@@ -64,6 +64,12 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # A new Python (3.12 -> 3.15) is a minor release to Dependabot, but the
+      # packages built in C (yara-python, zstandard...) publish their wheels
+      # for it months later and the slim image has no compiler: the move is
+      # planned as its own change, for every image at once.
+      - dependency-name: "library/python"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: "chore(deps)"
 
