@@ -1,4 +1,4 @@
-"""Every screen of Nik as one document a language model reads well (7.4).
+"""Every screen of Nik as one document a language model reads well (7.5).
 
 The JSON the web app reads is shaped for the web app: ids, nested state, pages for tables. A model
 that works on an incident needs each screen as one text that stands on its own. A *view* is that:

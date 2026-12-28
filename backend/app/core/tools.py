@@ -163,7 +163,7 @@ ERROR = {
             "values refused (`loc`, `msg`, `type`). Null when there is nothing more to say.",
         },
         "detail": {
-            "description": "What `message` or `details` holds, as Nik gave it before 7.4: kept for older clients."
+            "description": "What `message` or `details` holds, as Nik gave it before 7.5: kept for older clients."
         },
     },
 }

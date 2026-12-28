@@ -1,4 +1,4 @@
-"""The views for a language model (7.4, ``app/modelview``): what every view has, whatever it shows.
+"""The views for a language model (7.5, ``app/modelview``): what every view has, whatever it shows.
 
 The views themselves are in ``test_model_view_*.py``, a file for each part of the app.
 """

@@ -4,7 +4,7 @@
 
 ``code`` is a word a program compares, ``message`` a sentence for a person, ``details`` what a
 program may need beside (the values a validation refused, the lines of a rule that are wrong).
-``detail`` is what Nik answered before 7.4 and still does: the web app and the clients written
+``detail`` is what Nik answered before 7.5 and still does: the web app and the clients written
 then read it.
 
 The routes go on raising what they raised: the body is completed here, in one place, on its way

@@ -1,4 +1,4 @@
-"""No screen without its view (7.4).
+"""No screen without its view (7.5).
 
 The web app lists its own screens: the folders of the tabs of an incident, the entries of the
 rail, the sections of Automations and of Settings. Each of them is a key of

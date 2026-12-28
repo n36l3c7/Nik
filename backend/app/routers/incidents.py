@@ -140,7 +140,7 @@ def _shown(row: Incident, source: dict[str, Any] | None = None) -> dict[str, Any
         "archivedBy": row.archived_by,
         # The time zone it is read in; empty is the one of Nik (Settings → business hours).
         "tz": row.tz or "",
-        # Its TLP, always stated (7.4): the field ``tlp`` when it is set, TLP:AMBER otherwise, as
+        # Its TLP, always stated (7.5): the field ``tlp`` when it is set, TLP:AMBER otherwise, as
         # the report does. Whoever passes the incident on decides by it, so it is never left out.
         "tlp": field_registry.tlp_of(row),
         # The verdict of an analyst, its confidence, its note and who gave it: null when unset.

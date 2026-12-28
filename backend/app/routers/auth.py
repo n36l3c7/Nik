@@ -302,7 +302,7 @@ def me(
     For a person: the signed-in user and the state of the session. ``user.secondFactorRequired``
     with ``user.secondFactor`` false means the account can do nothing but set its second factor up.
 
-    For an API key (7.4): a key is not an account, so ``user`` is the key itself, with
+    For an API key (7.5): a key is not an account, so ``user`` is the key itself, with
     ``username`` ``api:<label>`` (the name the audit log gives it), ``key`` true, its roles and
     its permissions; there is no ``session``. An integration asks this to learn whose key it holds.
     """

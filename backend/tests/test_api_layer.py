@@ -1,4 +1,4 @@
-"""What every request goes through (7.4, ``core/api_layer.py``): the body of an error, the
+"""What every request goes through (7.5, ``core/api_layer.py``): the body of an error, the
 ``Idempotency-Key`` of a POST, the mark of a call made on behalf of MAGI; and what an
 integration reads first: whose key it holds, and the TLP of an incident."""
 
@@ -34,7 +34,7 @@ def test_every_refusal_has_a_code_a_message_and_details(admin: TestClient):
         assert body["code"] == code, body
         assert isinstance(body["message"], str) and body["message"]
         assert "details" in body
-        # What clients written before 7.4 read is still there.
+        # What clients written before 7.5 read is still there.
         assert "detail" in body
     assert cases["not_found"].json()["message"] == "Incident not found"
     refused = cases["validation_error"].json()

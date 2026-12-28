@@ -184,7 +184,7 @@ def search(
 
     found, cut = _evidence(db, pattern) if len(text) >= EVIDENCE_MIN else ([], False)
 
-    # The TLP of what was found (7.4): of each incident, and of the answer as a whole, which is the
+    # The TLP of what was found (7.5): of each incident, and of the answer as a whole, which is the
     # strictest of the incidents anything in it comes from. Whoever passes the answer on decides by it.
     levels = [field_registry.tlp_of_fields(fields) for *_, fields in incidents]
     behind = {record["incidentId"] for record in found}

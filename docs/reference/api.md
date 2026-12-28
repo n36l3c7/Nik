@@ -56,7 +56,7 @@ A route asks for a permission, never for a role. A caller may do what its roles 
 | `POST /api/auth/login` | `{ username, password }`; 10 attempts a minute per address |
 | `POST /api/auth/login/code` | `{ code }` or `{ recoveryCode }`, after a password that answered `secondFactor` |
 | `POST /api/auth/logout` | Ends the session |
-| `GET /api/auth/me` | The caller, its roles and permissions. For an API key (7.4): `user.username` is `api:<label>`, the name the audit log gives it, `user.key` is true and there is no `session` |
+| `GET /api/auth/me` | The caller, its roles and permissions. For an API key (7.5): `user.username` is `api:<label>`, the name the audit log gives it, `user.key` is true and there is no `session` |
 | `GET /api/auth/bootstrap` | Whether any account exists. While none does, the first `POST /api/users` needs no authentication and creates an admin |
 
 For an account with a second factor, the right password opens no session: the answer is `{ "secondFactor": { "kinds": ["totp"], "recoveryCodes": true, "seconds": 300 } }` and a cookie good only for `/api/auth/login/code`. After five failures in a row (per account and per address) attempts are answered 429 with `Retry-After`.
@@ -101,7 +101,7 @@ An answer that is not a 2xx has the same body whatever refused the request:
 | `code` | A word a program compares. By status: `bad_request` (400), `not_authenticated` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `precondition_failed` (412), `too_large` (413), `unprocessable` (422), `too_many_requests` (429), `server_error` (500). A route may give its own: `validation_error` (a value of the request was refused), `cross_site`, `admin_network`, `second_factor_required`, `zip_password_required`, `idempotency_key_reused`… |
 | `message` | The same, as a sentence for a person |
 | `details` | What a program may need beside, or `null`. For `validation_error`, the list of the values refused: `loc` (where), `msg`, `type` |
-| `detail` | What Nik answered before 7.4, kept for clients written then: the sentence, or the list of `details` |
+| `detail` | What Nik answered before 7.5, kept for clients written then: the sentence, or the list of `details` |
 
 Whatever else a route adds to its refusal (`query` for a query that cannot be read, `archived`, `errors`) stays where it was and is also under `details`.
 
@@ -119,9 +119,9 @@ Webhooks by token (`/api/automation/hooks/…`) and the sign-in routes do not ta
 
 ## The API as tools
 
-A system that drives Nik on behalf of a language model, such as [MAGI](https://github.com/n36l3c7/MAGI), builds one tool from each operation of `/api/openapi.json`. For that the document says of every operation (7.4):
+A system that drives Nik on behalf of a language model, such as [MAGI](https://github.com/n36l3c7/MAGI), builds one tool from each operation of `/api/openapi.json`. For that the document says of every operation (7.5):
 
-- **`operationId`**: a stable name in `snake_case`, one for each operation (`create_incident`, `list_war_room_entries`). Before 7.4 it was the name FastAPI makes up (`create_incident_api_incidents_post`): a client generated from the document gets new method names when it is generated again.
+- **`operationId`**: a stable name in `snake_case`, one for each operation (`create_incident`, `list_war_room_entries`). Before 7.5 it was the name FastAPI makes up (`create_incident_api_incidents_post`): a client generated from the document gets new method names when it is generated again.
 - **`x-nik-tool`**:
 
     | Key | Holds |

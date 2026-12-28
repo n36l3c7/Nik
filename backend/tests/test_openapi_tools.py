@@ -1,4 +1,4 @@
-"""The API as tools (7.4): what ``/api/openapi.json`` says of every operation (``core/tools.py``).
+"""The API as tools (7.5): what ``/api/openapi.json`` says of every operation (``core/tools.py``).
 
 ``tests/data/openapi_tools.json`` is the inventory: every operation by its name, with its method,
 its path and its ``x-nik-tool``. A route added, renamed or described otherwise changes it, and

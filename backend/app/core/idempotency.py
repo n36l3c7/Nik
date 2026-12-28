@@ -14,7 +14,7 @@ it again with the same key. The first 2xx answer is kept for a day and given bac
   is not compared: the key alone tells it.
 
 The notes and the uploads of an incident also keep their answer themselves, as they did before
-7.4 (``routers/incidents.py``): a retry meets this first.
+7.5 (``routers/incidents.py``): a retry meets this first.
 """
 
 from __future__ import annotations

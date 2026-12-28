@@ -59,7 +59,7 @@ The steps after read `{{ answer.answer }}` (Markdown), `{{ answer.verdict }}`, `
 
 1. MAGI is asked for what happened, the scope, the verdict and a safe remediation, and goes on by itself.
 2. Its answer becomes a note on the incident, headed by its TLP and the link to the session.
-3. On an incident that has no verdict yet, MAGI's verdict and confidence are written in its [verdict fields](incidents.md); one that somebody gave is left as it is. These two nodes need Nik 7.4: on an older one the playbook stays a draft.
+3. On an incident that has no verdict yet, MAGI's verdict and confidence are written in its [verdict fields](incidents.md); one that somebody gave is left as it is. These two nodes need Nik 7.5: on an older one the playbook stays a draft.
 4. Then, by the verdict:
 
     | Verdict | What happens |
