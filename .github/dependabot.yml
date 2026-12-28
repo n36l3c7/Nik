@@ -42,6 +42,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # evtx reads the Windows event logs, and a release before 1.0 changes what
+      # it gives for a damaged file (0.18 says a destroyed chunk held 51 records
+      # where 0.15 said 34): it stays at the version that was tried until a new
+      # one is checked by hand against the worker's tests.
+      - dependency-name: "evtx"
     commit-message:
       prefix: "chore(deps)"
 
