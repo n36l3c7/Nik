@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-28
+
+### Added
+
+- **The export of indicators can say the ISP and the AS.** A new field in
+  the Export dialog of the Indicators page, **ISP / AS**, adds a column
+  (`isp_as`) to the CSV and to the JSON: the autonomous system of an
+  address with its name, then its provider when it says something else,
+  as in `AS15169 GOOGLE; Google LLC`. It is read from the answers the
+  sources already gave (VirusTotal, AbuseIPDB, Shodan, GreyNoise, OTX,
+  urlscan.io): nothing is asked at the time of the export, and the cell
+  is empty for an indicator no source said it of. The field is not ticked
+  at first.
+
 ## [7.3.0] - 2026-12-21
 
 ### Added
@@ -4356,7 +4370,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.3.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.4.0...HEAD
+[7.4.0]: https://github.com/n36l3c7/Nik/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/n36l3c7/Nik/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/n36l3c7/Nik/compare/v7.1.0...v7.2.0
 [7.1.0]: https://github.com/n36l3c7/Nik/compare/v7.0.0...v7.1.0

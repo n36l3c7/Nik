@@ -96,7 +96,7 @@ A visit is seen by the site. See [Links](url.md).
 | **MISP** | An event with attributes |
 | **Text** | One value per line |
 
-3. For CSV and JSON, tick the **Fields**. Type, Value, Verdict, Score, Tags and First seen are ticked at first; the choice is remembered.
+3. For CSV and JSON, tick the **Fields**. Type, Value, Verdict, Score, Tags and First seen are ticked at first; the choice is remembered. **ISP / AS** adds a column that says who runs the network of an address, as the sources that were asked answered: the autonomous system with its name, then the provider when it says something else (`AS15169 GOOGLE; Google LLC`). It is empty for an indicator no source said it of; check the indicators first.
 4. Tick **Defang values**, **Only malicious and suspicious**, **Include allowlisted**, **Include expired** as needed. **Preview (first rows)** shows the result.
 5. Download, or copy it.
 
