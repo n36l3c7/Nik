@@ -36,8 +36,16 @@ jobs:
         working-directory: workers
         run: for d in analyzer capa docview browser pcap sandbox forensics; do (cd "$d" && ruff check . && ruff format --check .) || exit 1; done
 
-  backend-tests:
+  # The backend suite takes half an hour in one go, so it is run in several jobs at once: the test files are dealt
+  # into shards about as long as one another (.github/scripts/test-shards.py). `backend-tests` below is the one
+  # result of them all, and the check a pull request needs.
+  backend-shards:
+    name: backend-tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -49,28 +57,46 @@ jobs:
         run: .github/scripts/retry.sh 4 .github/scripts/apt-install.sh libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - name: Install backend deps
         run: pip install -r backend/requirements-dev.txt
-      - name: Run tests
+      - name: Run tests (shard ${{ matrix.shard }} of 4)
         working-directory: backend
-        run: pytest
+        run: pytest $(python ../.github/scripts/test-shards.py ${{ matrix.shard }} 4)
+      # The workers' own suites are short: they ride with the first shard.
       - name: Analyzer worker (tests on recorded rizin output)
+        if: matrix.shard == 1
         working-directory: workers/analyzer
         run: python -m pytest -q tests
       - name: capa worker (tests on a recorded capa report)
+        if: matrix.shard == 1
         working-directory: workers/capa
         run: python -m pytest -q tests
       - name: Script sandbox (a script's result, and the limits it runs under)
+        if: matrix.shard == 1
         working-directory: workers/sandbox
         run: python -m pytest -q tests
       # The tests of the other workers need LibreOffice, Chromium and tshark:
       # they run inside the images (e2e job).
 
+  # Green only when every shard is: a shard that failed, was cancelled or did not run fails this job too
+  # (`always()`, because a job that is skipped would count as passed).
+  backend-tests:
+    runs-on: ubuntu-latest
+    needs: [backend-shards]
+    if: always()
+    steps:
+      - name: Every shard of the backend suite passed
+        run: test "${{ needs.backend-shards.result }}" = "success"
+
   # The same suite on PostgreSQL (the default job uses SQLite): the version
-  # the Compose file runs, after `alembic upgrade head`.
-  backend-postgres:
+  # the Compose file runs, after `alembic upgrade head`. In shards too, each
+  # with a database of its own.
+  backend-postgres-shards:
+    name: backend-postgres (${{ matrix.postgres }}, ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         postgres: ["18"]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: docker.io/library/postgres:${{ matrix.postgres }}-alpine
@@ -97,9 +123,19 @@ jobs:
       - name: Migrations
         working-directory: backend
         run: alembic upgrade head
-      - name: Run tests
+      - name: Run tests (shard ${{ matrix.shard }} of 4)
         working-directory: backend
-        run: pytest -q
+        run: pytest -q $(python ../.github/scripts/test-shards.py ${{ matrix.shard }} 4)
+
+  # The one result of the suite on PostgreSQL, under the name it has always had.
+  backend-postgres:
+    name: backend-postgres (18)
+    runs-on: ubuntu-latest
+    needs: [backend-postgres-shards]
+    if: always()
+    steps:
+      - name: Every shard of the suite on PostgreSQL passed
+        run: test "${{ needs.backend-postgres-shards.result }}" = "success"
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -133,9 +169,11 @@ jobs:
       - name: Start the stack and check it
         run: .github/scripts/stack-smoke.sh
 
+  # It starts with the backend suite, not after it: it is the longest job, and waiting for the tests only made
+  # the whole run longer. A frontend that does not build still stops it before the images are built.
   e2e:
     runs-on: ubuntu-latest
-    needs: [backend-tests, frontend-build]
+    needs: [frontend-build]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
