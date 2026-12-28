@@ -23,6 +23,10 @@ concurrency:
 jobs:
   dependencies:
     runs-on: ubuntu-latest
+    env:
+      # Known and accepted for now, each with its reason; take a line out when the fix is pinned.
+      # CVE-2026-137940: Pillow 13.0.0, the latest release, has no fixed version yet (2026-12-28).
+      PIP_AUDIT_IGNORE: --ignore-vuln CVE-2026-137940
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -35,17 +39,17 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: pip install pip-audit
       - name: Python — backend
-        run: pip-audit -r backend/requirements.txt
+        run: pip-audit $PIP_AUDIT_IGNORE -r backend/requirements.txt
       # The workers parse the hostile files: their packages are audited like the backend's.
       - name: Python — isolated browser and document viewer workers
         run: |
-          pip-audit -r workers/browser/requirements.txt
-          pip-audit -r workers/docview/requirements.txt
-          pip-audit -r workers/forensics/requirements.txt
+          pip-audit $PIP_AUDIT_IGNORE -r workers/browser/requirements.txt
+          pip-audit $PIP_AUDIT_IGNORE -r workers/docview/requirements.txt
+          pip-audit $PIP_AUDIT_IGNORE -r workers/forensics/requirements.txt
       - name: Python — capa worker (the version pinned in its Dockerfile)
         run: |
           echo "flare-capa==$(sed -n 's/^ARG CAPA_VERSION=//p' workers/capa/Dockerfile)" > "$RUNNER_TEMP/capa-requirements.txt"
-          pip-audit -r "$RUNNER_TEMP/capa-requirements.txt"
+          pip-audit $PIP_AUDIT_IGNORE -r "$RUNNER_TEMP/capa-requirements.txt"
       # The analyzer and packet capture workers use the Python standard library only.
       - name: npm (runtime and build tooling)
         working-directory: frontend
