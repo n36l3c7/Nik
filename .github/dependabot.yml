@@ -42,6 +42,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # evtx reads the Windows event logs, and a release before 1.0 changes what
+      # it gives for a damaged file (0.18 says a destroyed chunk held 51 records
+      # where 0.15 said 34): it stays at the version that was tried until a new
+      # one is checked by hand against the worker's tests.
+      - dependency-name: "evtx"
     commit-message:
       prefix: "chore(deps)"
 
@@ -64,6 +69,12 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # A new Python (3.12 -> 3.15) is a minor release to Dependabot, but the
+      # packages built in C (yara-python, zstandard...) publish their wheels
+      # for it months later and the slim image has no compiler: the move is
+      # planned as its own change, for every image at once.
+      - dependency-name: "library/python"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: "chore(deps)"
 
