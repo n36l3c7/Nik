@@ -268,6 +268,50 @@ def test_export_with_chosen_fields_and_formats(admin: TestClient, fake_http):
     assert selection == f"{IP}\n"
 
 
+def test_export_says_the_isp_and_the_as_of_an_address(admin: TestClient):
+    from app.core.models import Enrichment
+
+    admin.post("/api/iocs", json={"text": f"{IP}\n8.8.8.8\n{SHA}"})
+    with SessionLocal() as db:
+        for value, provider, data in (
+            (IP, "abuseipdb", {"isp": "Example Hosting Ltd", "score": 100}),
+            (IP, "virustotal", {"asn": 64500, "owner": "EXAMPLE-NET"}),
+            ("8.8.8.8", "otx", {"asn": "AS15169 GOOGLE", "country": "United States"}),
+            ("8.8.8.8", "shodan", {"asn": "AS15169", "isp": "Google LLC", "org": "Google LLC"}),
+        ):
+            db.add(
+                Enrichment(
+                    type="ip",
+                    value=value,
+                    provider=provider,
+                    status="done",
+                    verdict="unknown",
+                    data=data,
+                    checked_at="2026-12-28T00:00:00+00:00",
+                )
+            )
+        db.commit()
+    items = [{"type": "ip", "value": IP}, {"type": "ip", "value": "8.8.8.8"}, {"type": "sha256", "value": SHA}]
+    scope = {"items": items}
+
+    out = admin.post("/api/iocs/export", json={"scope": scope, "fields": ["value", "isp_as"]})
+    rows = list(csv.reader(io.StringIO(out.text)))
+    assert rows[0] == ["value", "isp_as"]
+    assert dict(rows[1:]) == {
+        IP: "AS64500 EXAMPLE-NET; Example Hosting Ltd",
+        "8.8.8.8": "AS15169 GOOGLE; Google LLC",
+        SHA: "",
+    }
+    own = admin.post("/api/iocs/export", json={"scope": scope, "format": "json", "fields": ["value", "isp_as"]})
+    assert {"value": IP, "isp_as": "AS64500 EXAMPLE-NET; Example Hosting Ltd"} in own.json()["iocs"]
+
+    # One source with a number only, one with a name only, nothing at all.
+    assert lib.isp_as_of({"greynoise": {"asn": "AS521", "organization": "Example Org"}}) == "AS521 Example Org"
+    assert lib.isp_as_of({"a": {"asn": 521}, "b": {"isp": "Example ISP"}}) == "AS521; Example ISP"
+    assert lib.isp_as_of({"a": {"org": "Example Org", "asn": None}}) == "Example Org"
+    assert lib.isp_as_of({"a": {"asn": "", "isp": "None"}}) == ""
+
+
 def test_a_list_is_a_feed_for_machines(admin: TestClient):
     listed = admin.post(
         "/api/iocs",
