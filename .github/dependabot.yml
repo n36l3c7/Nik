@@ -75,6 +75,12 @@ updates:
       # planned as its own change, for every image at once.
       - dependency-name: "library/python"
         update-types: ["version-update:semver-minor"]
+      # nginx numbers its stable branch with an even minor (1.30) and its
+      # mainline, where the work goes on, with an odd one (1.31): the web
+      # server stays on stable, and moves to the next stable (1.32) by hand
+      # when it is out, about once a year.
+      - dependency-name: "library/nginx"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: "chore(deps)"
 
