@@ -25,11 +25,11 @@
     "@codemirror/language": "6.13.1",
     "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.3",
+    "@codemirror/view": "6.44.5",
     "@lezer/highlight": "1.2.5",
     "@xyflow/react": "13.1.0",
     "elkjs": "0.12.2",
-    "lucide-react": "1.94.0",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -37,13 +37,13 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   },
   "overrides": {
     "minimatch": "^11.0.1"
