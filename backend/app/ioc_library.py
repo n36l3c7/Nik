@@ -49,6 +49,7 @@ FIELDS = (
     "last_checked",
     "sources_flagging",
     "per_source",
+    "isp_as",
     "incidents",
     "lists",
     "note",
@@ -735,6 +736,62 @@ def _cell(row: dict[str, Any], field: str, answers: dict[str, dict[str, str]]) -
     return ""
 
 
+# Where the sources' answers say who runs the network of an address: the number of the
+# autonomous system, the name of who holds it, the provider.
+_AS_KEYS = ("asn",)
+_AS_NAME_KEYS = ("owner", "as_owner", "organization", "org")
+_ISP_KEYS = ("isp",)
+_AS_TEXT = re.compile(r"^(?:AS)?\s*(\d+)\b[\s,:-]*(.*)$", re.IGNORECASE | re.DOTALL)
+
+
+def _said(data: dict[str, Any], keys: tuple[str, ...]) -> str:
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            continue
+        text = " ".join(str(value).split())
+        if text and text.lower() not in ("none", "null", "0"):
+            return text
+    return ""
+
+
+def isp_as_of(found: dict[str, dict[str, Any]]) -> str:
+    """``AS15169 GOOGLE; Google LLC``: the autonomous system and the provider of an address,
+    out of what each source answered (``found[source] = its data``). A source that gives the
+    number with its name is preferred; the provider is added when it says something else."""
+    system = ""
+    for _, data in sorted(found.items()):
+        match = _AS_TEXT.match(_said(data, _AS_KEYS))
+        if not match:
+            continue
+        name = match.group(2).strip() or _said(data, _AS_NAME_KEYS)
+        candidate = f"AS{match.group(1)} {name}".strip()
+        if name:
+            system = candidate
+            break
+        system = system or candidate
+    parts = [system] if system else []
+    for _, data in sorted(found.items()):
+        isp = _said(data, _ISP_KEYS) or ("" if system else _said(data, _AS_NAME_KEYS))
+        if isp and not any(isp.lower() in part.lower() for part in parts):
+            parts.append(isp)
+            break
+    return "; ".join(parts)
+
+
+def isp_as(db: OrmSession, rows: list[dict[str, Any]]) -> dict[Pair, str]:
+    """Who runs the network of each row (an address, or the host of a URL a source resolved),
+    as the sources' kept answers say."""
+    from .core.models import Enrichment
+
+    wanted = {(r["type"], r["value"]) for r in rows}
+    found: dict[Pair, dict[str, dict[str, Any]]] = {}
+    for item in db.scalars(select(Enrichment)):
+        if (item.type, item.value) in wanted and isinstance(item.data, dict):
+            found.setdefault((item.type, item.value), {})[item.provider] = item.data
+    return {pair: text for pair, data in found.items() if (text := isp_as_of(data))}
+
+
 def per_source(db: OrmSession, rows: list[dict[str, Any]]) -> dict[Pair, dict[str, str]]:
     from .core.models import Enrichment
 
@@ -796,9 +853,17 @@ def export(
         else []
     )
     columns = [f for f in chosen if f != "per_source"]
+    networks = isp_as(db, rows) if "isp_as" in columns else {}
+
+    def cell(row: dict[str, Any], field: str) -> Any:
+        if field == "value":
+            return shown(row)
+        if field == "isp_as":
+            return networks.get((row["type"], row["value"]), "")
+        return _cell(row, field, {})
 
     def record(row: dict[str, Any]) -> dict[str, Any]:
-        out = {f: (shown(row) if f == "value" else _cell(row, f, {})) for f in columns}
+        out = {f: cell(row, f) for f in columns}
         for provider in providers:
             out[provider] = answers.get((row["type"], row["value"]), {}).get(provider, "")
         return out
