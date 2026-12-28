@@ -102,6 +102,7 @@ export const EXPORT_FIELDS = [
   { id: 'last_checked', label: 'Last checked' },
   { id: 'sources_flagging', label: 'Sources that flag' },
   { id: 'per_source', label: 'One column per source' },
+  { id: 'isp_as', label: 'ISP / AS' },
   { id: 'incidents', label: 'Incidents' },
   { id: 'lists', label: 'Lists' },
   { id: 'note', label: 'Note' },

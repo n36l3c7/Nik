@@ -48,6 +48,7 @@ test('the stored choice of export fields is cleaned', () => {
   assert.deepEqual(cleanExportFields(null), DEFAULT_EXPORT_FIELDS)
   assert.deepEqual(cleanExportFields(['note', 'bogus', 'value']), ['value', 'note'])
   assert.deepEqual(cleanExportFields([]), DEFAULT_EXPORT_FIELDS)
+  assert.deepEqual(cleanExportFields(['isp_as', 'value']), ['value', 'isp_as'])
 })
 
 test('a dropped file is read as indicators only when it can be one', () => {

@@ -182,6 +182,10 @@ Rarely needed, in an override of the `forensics` service: `FORENSICS_JOB_SECONDS
 
 More: [Try a release on a copy](try-on-a-copy.md), [Backups](backups.md), [Keys and secrets](secrets.md), [the host evidence guide](../guide/host.md) and the [Changelog](../changelog.md).
 
+### Upgrading to 7.4.0 {#upgrading-to-740}
+
+`git pull`, then `docker compose up -d --build`. No migration, nothing to set, no new image.
+
 ### Upgrading to 7.3.0 {#upgrading-to-730}
 
 `git pull`, then `docker compose up -d --build`. No migration, nothing to set, no new image.
