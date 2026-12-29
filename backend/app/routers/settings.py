@@ -82,6 +82,9 @@ def put_settings(
             zone_name(zone)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
+    # The document is read, changed and written whole, and it holds what the look-ups may send, which
+    # a route of its own opens: under the lock of the row, read fresh, neither loses the other's change.
+    db.get(Setting, SETTINGS_ID, with_for_update=True, populate_existing=True)
     current = read_settings(db)
     is_admin = caller.has("admin")
     if not is_admin:

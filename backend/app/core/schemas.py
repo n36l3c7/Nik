@@ -138,6 +138,9 @@ class SignedIn(UserEnvelope):
     recoveryCodesLeft: Optional[int] = None
     # What the screens say of the server itself: {"copy", "copyOf"} on a copy of another (7.0).
     server: Optional[dict] = None
+    # The key, when the caller is an API key and not a person: ``user`` then names it
+    # ``api:<label>``, as the audit log does, and there is no ``session``.
+    apiKey: Optional["ApiKeyOut"] = None
 
 
 class LoginOut(BaseModel):

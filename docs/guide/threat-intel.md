@@ -66,7 +66,7 @@ A key is also used up when the vendor answers `429`; it is left alone for a whil
 
 Two rules decide whether a value is sent to a source.
 
-1. **Never sent**, whatever is set: a private, loopback or reserved address, an internal name, a value on the IOC allowlist, a value of an incident marked TLP:RED.
+1. **Never sent**, whatever is set: a private, loopback or reserved address, an internal name, a value on the IOC allowlist, a value of an incident marked TLP:RED. The same holds for an e-mail address a playbook or a command asks the sources about (`!email`): one under an allowlisted domain or an internal name, or marked TLP:RED, stays in.
 2. **The data guard** reads what passed, and **holds** the look-up when the value carries:
 
     | Class | Example |

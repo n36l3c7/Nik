@@ -347,4 +347,310 @@ def test_a_reputation_command_asks_the_sources_that_are_on_and_counts_what_is_kn
     assert ran(admin, "!file invoice.exe")["body"]["error"] == "That is not a file hash (MD5, SHA-1 or SHA-256)"
     assert ran(admin, "!domain not_a_domain")["body"]["error"].startswith("That is not a domain")
     assert typed(admin, "!ip").json()["detail"] == "!ip takes one value: !ip <what to look up>"
+    # The value by its name, as the list of commands gives the argument, is the same command.
+    for line in ("!ip value=8.8.8.8", '!IP value="8.8.8.8"'):
+        with SessionLocal() as db:
+            target = commands.resolve(db, commands.parse(line))
+        assert target.title == "ip 8.8.8.8" and target.lookup == ("ip", "8.8.8.8"), line
+        assert target.node["config"]["args"] == {"kind": "ip", "value": "8.8.8.8"}, line
+    for line in ("!ip value=8.8.8.8 9.9.9.9", "!ip ip=8.8.8.8", "!ip value=8.8.8.8 kind=url", '!ip value=""'):
+        assert typed(admin, line).json()["detail"] == "!ip takes one value: !ip <what to look up>", line
     assert typed(admin, "!ip 8.8.8.8 extra=1").status_code == 400
+
+
+# --------------------------------------------------------------------------- #
+# Queries: the read commands of the connected systems                         #
+# --------------------------------------------------------------------------- #
+WALL = textwrap.dedent(
+    """\
+    name: Acme Wall
+    id: acme-wall
+    version: 1
+    configuration:
+      - { name: url, type: url, required: true }
+      - { name: credentials, type: basic }
+    base_url: "{{ config.url }}"
+    commands:
+      - name: get-rule
+        description: One rule of the firewall.
+        arguments: [{ name: id, type: text, required: true }]
+        request: { method: GET, path: "/rules/{{ args.id }}" }
+      - name: block-host
+        description: Block a host on the firewall.
+        changes_outside: true
+        arguments: [{ name: host, type: text, required: true }]
+        request: { method: POST, path: "/blocks", json: { host: "{{ args.host }}" } }
+    """
+)
+
+
+def _wall(on: bool = True) -> None:
+    with SessionLocal() as db:
+        ca.install(db, WALL, "admin")
+        row = Connection(
+            id="9" * 32,
+            name="Wall",
+            connector_id="acme-wall",
+            config={"url": "https://desk.example.com"},
+            enabled=on,
+            created_at=now_iso(),
+            updated_at=now_iso(),
+        )
+        ca.store_secrets(row, {"username": "svc", "password": "s3cret-pass"})
+        db.add(row)
+        for other in db.scalars(select(Connection).where(Connection.name == "Desk test")):
+            other.enabled = False  # one instance of the desk, so that no command asks which
+        db.commit()
+
+
+def test_a_query_runs_a_read_command_of_a_connector_and_gives_what_it_read(admin: TestClient, desk, monkeypatch):
+    from app import playground
+
+    _wall()
+    desk.answer("desk.example.com", 200, {"id": "t-9", "state": "open"}, path="/tickets/T-9")
+    # The worker is another process: here it works while the answer waits.
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: worker.drain())
+    answer = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-9"})
+    assert answer.status_code == 200, answer.text
+    got = answer.json()
+    assert (got["command"], got["status"], got["error"]) == ("acme-desk-get-ticket", "done", None)
+    assert got["output"]["state"] == "open"
+    # It is a run like any other, written in the caller's Playground and in the audit log.
+    assert admin.get(f"/api/automation/runs/{got['runId']}").json()["status"] == "done"
+    assert [entry["kind"] for entry in admin.get("/api/playground").json()["entries"]] == ["command", "result"]
+    audit = admin.get("/api/audit", params={"q": "action:playground.query"}).json()["entries"]
+    assert len(audit) == 1 and "acme-desk-get-ticket" in audit[0]["details"]
+
+    # A command that fails says why; one that is slower than the wait is followed by its run.
+    failed = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-404"}).json()
+    assert failed["status"] == "failed" and failed["error"] and failed["output"] is None
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: None)
+    slow = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-9", "wait": 0})
+    assert slow.status_code == 200 and slow.json()["status"] == "running" and slow.json()["output"] is None
+    worker.drain()
+    assert admin.get(f"/api/automation/runs/{slow.json()['runId']}").json()["status"] == "done"
+
+
+def test_a_query_never_changes_anything_and_runs_no_code(admin: TestClient, desk):
+    _wall()
+    sent = len(desk.requests)
+    runs = lambda: len(admin.get("/api/automation/runs").json()["runs"])  # noqa: E731
+    before = runs()
+    for line, why in (
+        ("!acme-wall-block-host host=evil.example", "changes something outside Nik: a query only reads"),
+        ("!test-block host=evil.example", "is not a read command of a connector"),
+        ("!test-echo text=hello", "is not a read command of a connector"),
+        ('!nik-add-note text="written by a query"', "is not a read command of a connector"),
+    ):
+        refused = admin.post("/api/playground/query", json={"line": line})
+        assert refused.status_code == 403 and why in refused.json()["detail"], line
+    # Sending ``confirm`` does not open it: the body knows no such thing.
+    pushed = admin.post(
+        "/api/playground/query", json={"line": "!acme-wall-block-host host=evil.example", "confirm": True}
+    )
+    assert pushed.status_code == 403
+    for line in ("a note to myself", "/note hello", "/close", "!no-such-command", "!acme-wall-get-rule colour=red"):
+        assert admin.post("/api/playground/query", json={"line": line}).status_code == 400, line
+    worker.drain()
+    assert runs() == before and len(desk.requests) == sent and admin.get("/api/playground").json()["entries"] == []
+
+    # Who may not run automations may not query, and automation that is stopped runs nothing.
+    viewer = make_key(admin, label="viewer", roles=["viewer"])
+    with TestClient(admin.app) as other:
+        assert other.post("/api/playground/query", headers=viewer, json={"line": "!ip 8.8.8.8"}).status_code == 403
+        assert other.get("/api/playground/queries", headers=viewer).status_code == 403
+    admin.put("/api/automation/state", json={"enabled": False})
+    assert admin.post("/api/playground/query", json={"line": "!acme-wall-get-rule id=1"}).status_code == 409
+    admin.put("/api/automation/state", json={"enabled": True})
+
+
+def test_a_script_is_code_and_is_never_a_query(admin: TestClient, sandbox):
+    from tests.test_automation_scripts import make_script
+
+    make_script(admin, "LookAround")
+    refused = admin.post("/api/playground/query", json={"line": "!LookAround n=2"})
+    assert refused.status_code == 403 and "is not a read command" in refused.json()["detail"]
+    assert admin.get("/api/playground").json()["entries"] == []
+    assert "LookAround" not in str(admin.get("/api/playground/queries").json())
+
+
+def test_the_read_commands_listed_are_those_that_can_run_now(admin: TestClient, desk):
+    _wall()
+    listed = admin.get("/api/playground/queries").json()
+    systems = {item["system"]: item["commands"] for item in listed["systems"]}
+    assert systems["Acme Wall"] == ["acme-wall-get-rule"]  # not the one that blocks
+    assert "acme-desk-get-ticket" in systems["Acme Desk"] and "ip" in systems["Reputation"]
+    assert "Scripts" not in systems and "Test" not in systems
+    assert listed["total"] == sum(len(names) for names in systems.values())
+
+    found = admin.get("/api/playground/queries", params={"about": "wall rule"}).json()
+    assert found["total"] == 1 and found["more"] == 0
+    assert found["commands"][0] == {
+        "name": "acme-wall-get-rule",
+        "system": "Acme Wall",
+        "description": "One rule of the firewall.",
+        "arguments": found["commands"][0]["arguments"],
+        "line": "!acme-wall-get-rule id=…",
+    }
+    assert found["commands"][0]["arguments"][0]["name"] == "id"
+    assert admin.get("/api/playground/queries", params={"about": "block"}).json()["commands"] == []
+
+    # A connector with no instance that is on has nothing to ask.
+    with SessionLocal() as db:
+        db.get(Connection, "9" * 32).enabled = False
+        db.commit()
+    assert "Acme Wall" not in {item["system"] for item in admin.get("/api/playground/queries").json()["systems"]}
+
+
+def _guard(client: TestClient) -> dict:
+    return {item["id"]: item["open"] for item in client.get("/api/playground/guard").json()["guard"]}
+
+
+def test_a_command_that_carries_an_address_is_held_until_an_admin_opens_the_class(admin: TestClient, desk, monkeypatch):
+    from app import playground
+
+    _wall()
+    desk.answer("desk.example.com", 200, {"id": "r-1", "action": "allow"})
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: worker.drain())
+    line = {"line": "!acme-wall-get-rule id=anna.bianchi@example.org"}
+
+    # Nothing is open on a server where nobody opened it, and what is whole is not offered at all.
+    assert _guard(admin) == {
+        "incident_text": False,
+        "email_address": False,
+        "subject": False,
+        "private_value": False,
+        "allowlisted": False,
+        "attachment_name": False,
+        "script_output": False,
+    }
+    held = admin.post("/api/playground/query", json=line).json()
+    assert held["status"] == "failed" and held["output"] is None
+    assert held["error"].startswith("Held back: 1 × e-mail addresses. A command may not send them: an admin can open")
+    assert desk.requests == []
+
+    # Opening asks twice, and the name typed is the name of the class as it is written.
+    for body in (
+        {"class": "email_address"},
+        {"class": "email_address", "acknowledged": True, "confirmName": "e-mail addresses"},
+        {"class": "email_address", "acknowledged": False, "confirmName": "E-mail addresses"},
+    ):
+        refused = admin.put("/api/playground/guard", json=body)
+        assert refused.status_code == 400 and "Confirm by ticking the box" in refused.json()["detail"], body
+    # A whole message, a file, a sample and TLP:RED data are no command's to send, whatever is confirmed.
+    for name, label in (("mail_body", "E-mail bodies"), ("attachment", "Attachments"), ("sample", "Samples")):
+        refused = admin.put("/api/playground/guard", json={"class": name, "acknowledged": True, "confirmName": label})
+        assert refused.status_code == 400 and "cannot be opened for the commands" in refused.json()["detail"], name
+    refused = admin.put(
+        "/api/playground/guard", json={"class": "tlp_red", "acknowledged": True, "confirmName": "TLP:RED data"}
+    )
+    assert refused.status_code == 400
+    assert not any(_guard(admin).values()) and desk.requests == []
+
+    check = {"acknowledged": True, "confirmName": "E-mail addresses"}
+    opened = admin.put("/api/playground/guard", json={"class": "email_address", **check})
+    assert opened.status_code == 200, opened.text
+    assert {item["id"] for item in opened.json()["guard"] if item["open"]} == {"email_address"}
+    # Opening it again writes nothing more.
+    assert admin.put("/api/playground/guard", json={"class": "email_address", **check}).status_code == 200
+    audit = admin.get("/api/audit", params={"q": "action:commands.guard.open"}).json()["entries"]
+    assert [entry["details"] for entry in audit] == [
+        "Commands may send e-mail addresses wherever a command reaches: 2 instances that are on (Desk, Wall),"
+        " 0 hosts every playbook may reach (none), and what is turned on or listed later"
+    ]
+
+    sent = admin.post("/api/playground/query", json=line).json()
+    assert (sent["status"], sent["error"]) == ("done", None)
+    assert len(desk.requests) == 1
+    # Only that class left: an address of the inside of the network is held as before.
+    inside = admin.post("/api/playground/query", json={"line": "!acme-wall-get-rule id=10.1.2.3"}).json()
+    assert inside["status"] == "failed" and inside["error"].startswith("Held back: 1 × internal names and addresses.")
+
+    # Closed again, with no check to pass: the same line is held.
+    closed = admin.put("/api/playground/guard", json={"class": "email_address", "allow": False})
+    assert closed.status_code == 200 and not any(_guard(admin).values())
+    audit = admin.get("/api/audit", params={"q": "action:commands.guard.close"}).json()["entries"]
+    assert [entry["details"] for entry in audit] == ["Commands may no longer send e-mail addresses"]
+    assert admin.post("/api/playground/query", json=line).json()["status"] == "failed"
+    assert len(desk.requests) == 1
+
+
+def test_what_is_opened_for_the_commands_opens_nothing_in_a_playbook(admin: TestClient):
+    opened = admin.put(
+        "/api/playground/guard",
+        json={"class": "email_address", "acknowledged": True, "confirmName": "E-mail addresses"},
+    )
+    assert opened.status_code == 200
+    # The commands run as a playbook nobody lists, opens or edits: it is still not one to reach by its id.
+    assert admin.get("/api/automation/playbooks/adhoc").status_code == 404
+    assert (
+        admin.put("/api/automation/playbooks/adhoc/data-allow", json={"class": "subject", "allow": False}).status_code
+        == 404
+    )
+    for playbook in admin.get("/api/automation/playbooks").json()["playbooks"]:
+        assert playbook["id"] != "adhoc" and not playbook.get("dataAllow")
+
+
+def test_the_playbook_the_commands_run_as_is_run_by_nothing_else(admin: TestClient):
+    from app import bulk, bulk_incidents
+
+    check = {"class": "email_address", "acknowledged": True, "confirmName": "E-mail addresses"}
+    assert admin.put("/api/playground/guard", json=check).status_code == 200
+    # A check in bulk cannot start it by its id, whatever it holds.
+    with SessionLocal() as db:
+        with pytest.raises(bulk.BulkError) as refused:
+            bulk_incidents._clean_playbook(db, {"playbook": "adhoc"}, None)
+    assert refused.value.status == 404
+
+
+def test_a_held_command_does_not_promise_what_cannot_be_opened():
+    from app.automation import guard
+
+    openable = guard.Decision(classes=frozenset({"email_address"}), held=frozenset({"email_address"}))
+    assert openable.sentence(commands=True).endswith("an admin can open them in Settings, Automation, Network and data")
+    whole = guard.Decision(classes=frozenset({"attachment"}), held=frozenset({"attachment", "email_address"}))
+    said = whole.sentence(commands=True)
+    assert "an admin can open" not in said and said.endswith("are a playbook's to send")
+    assert whole.sentence().endswith("This playbook may not send them: an admin can open them for it")
+
+
+def test_a_class_is_opened_and_closed_under_the_lock_of_its_row(admin: TestClient):
+    """Each list of opened classes is read and written whole. The tests run on SQLite, which has no
+    row locks and takes the writers one at a time itself: what is checked here is that each route
+    asks for the lock (``FOR UPDATE``) on the row it is about to write, before it reads the list."""
+    from sqlalchemy import event
+    from sqlalchemy.orm import Session
+
+    locked: list[str] = []
+
+    def seen(state):
+        if state.is_select and getattr(state.statement, "_for_update_arg", None) is not None:
+            locked.extend(table.name for table in state.statement.froms)
+
+    made = admin.post("/api/automation/playbooks", json={"name": "Sends"})
+    assert made.status_code == 201, made.text
+    playbook = made.json()["id"]
+    # The row of the settings and the playbook the commands run as exist before they are locked.
+    assert admin.put("/api/settings", json={"iocAllowlist": []}).status_code == 200
+    assert (
+        admin.post("/api/playground/command", json={"line": "a note to make the commands' playbook"}).status_code < 300
+    )
+
+    event.listen(Session, "do_orm_execute", seen)
+    try:
+        for path, body, table in (
+            ("/api/playground/guard", {"class": "email_address", "confirmName": "E-mail addresses"}, "playbooks"),
+            (
+                f"/api/automation/playbooks/{playbook}/data-allow",
+                {"class": "subject", "confirmName": "Sends"},
+                "playbooks",
+            ),
+            ("/api/enrichment/guard", {"class": "email_address", "confirmName": "E-mail addresses"}, "settings"),
+            ("/api/settings", {"iocAllowlist": ["example.org"]}, "settings"),
+        ):
+            locked.clear()
+            answer = admin.put(path, json={**body, "acknowledged": True})
+            assert answer.status_code == 200, (path, answer.text)
+            assert table in locked, path
+    finally:
+        event.remove(Session, "do_orm_execute", seen)

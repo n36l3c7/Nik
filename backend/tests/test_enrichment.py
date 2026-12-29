@@ -21,7 +21,7 @@ from app.automation import connector_actions as ca
 from app.automation import instance_keys
 from app.core import vault
 from app.core.db import SessionLocal
-from app.core.models import Connection, Enrichment, IntegrationKey, Setting
+from app.core.models import Connection, Enrichment, IntegrationKey, IocRecord, Setting
 from app.core.security import now_iso
 from app.enrichment import old_keys, service, sources, worker
 from app.iocs import Allowlist
@@ -380,6 +380,19 @@ def test_never_sent_private_internal_allowlisted_or_tlp_red(admin: TestClient, o
         assert "TLP:RED" in service.blocked(db, "ip", "185.220.101.9", allow)
         assert service.blocked(db, "ip", PUBLIC_IP, allow) is None
         assert service.blocked(db, "email", "a@b.com", allow) is not None
+        # An e-mail address is asked about by a playbook or a command only, and the rule is the same.
+        assert service.never_sent(db, "email", "billing@invoice-portal.co", allow) is None
+        assert "allowlist" in service.never_sent(db, "email", "anna@mail.example.com", allow)
+        assert "allowlist" in service.never_sent(db, "email", "ceo@partner.io", Allowlist(["ceo@partner.io"]))
+        assert "internal" in service.never_sent(db, "email", "root@fileserver.corp", allow)
+        assert "private" in service.never_sent(db, "email", "root@10.1.2.3", allow)
+        stamp = now_iso()
+        db.add(
+            IocRecord(type="email", value="source@whistle.example.net", tlp="red", created_at=stamp, updated_at=stamp)
+        )
+        db.flush()
+        assert "TLP:RED" in service.never_sent(db, "email", "source@whistle.example.net", allow)
+        db.rollback()
     # With sources that are on and would answer: refused before any command is chosen.
     for kind, value, why in (
         ("ip", "10.0.0.1", "private"),
@@ -939,3 +952,10 @@ def test_a_look_up_of_a_playbook_passes_the_rule_of_the_look_ups_then_the_guard_
     with SessionLocal() as db:
         assert db.scalars(select(Enrichment).where(Enrichment.type == "email")).all() == []
     assert admin.get("/api/enrichment/sources").json()["sources"][0]["id"] == "greynoise"  # not a source of the page
+    # The rule of the look-ups is asked about an address too: one under an allowlisted domain stays in,
+    # with the class opened for the playbook.
+    sent = len(outside.requests)
+    assert admin.put("/api/settings", json={"iocAllowlist": ["invoice-portal.co"]}).status_code == 200
+    kept = steps(go(admin, pb, objectKind="incident", objectId="inc-rep"))["rep"]["output"]
+    assert kept["skipped"] == [{"source": "reputation sources", "reason": "it is on the IOC allowlist"}]
+    assert kept["sources"] == [] and len(outside.requests) == sent

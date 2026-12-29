@@ -462,3 +462,27 @@ def test_a_connector_travels_in_a_pack_as_a_folder_with_its_logo_and_readme(admi
     with SessionLocal() as db:
         exported = packs.read(packs.export(db, MANIFEST, [("connectors", "acme")]))
     assert exported.items[0].extras == {"logo": SVG, "readme": "# Acme\n"}
+
+
+def test_the_playbook_the_commands_run_as_is_no_packs_to_write(admin: TestClient):
+    # An admin opened a class for the commands: the playbook they run as holds it.
+    check = {"class": "email_address", "acknowledged": True, "confirmName": "E-mail addresses"}
+    assert admin.put("/api/playground/guard", json=check).status_code == 200
+    with SessionLocal() as db:
+        before = db.get(Playbook, "adhoc")
+        assert before.data_allow == ["email_address"] and before.current_version is None
+
+    # A pack with a playbook of that name, in any case, would have made it one that runs with the class open.
+    for name in ("War Room commands", "war room COMMANDS"):
+        theirs = packs.Item("playbooks", name, playbook(name))
+        found = inspect(
+            admin, packs.write({**MANIFEST, "id": "takes-over"}, [packs.Item("scripts", "CountWords", SCRIPT), theirs])
+        )
+        by_name = {item["name"]: item for item in found["items"]}
+        assert by_name[name]["action"] == "conflict" and "of its own with this name" in by_name[name]["why"]
+        refused = admin.post("/api/packs/import", json={"token": found["token"]})
+        assert refused.status_code == 409
+    with SessionLocal() as db:
+        after = db.get(Playbook, "adhoc")
+        assert after.data_allow == ["email_address"] and after.current_version is None and not after.enabled
+    assert "takes-over" not in [row["id"] for row in admin.get("/api/packs").json()["packs"]]

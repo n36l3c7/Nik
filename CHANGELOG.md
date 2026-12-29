@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The systems Nik is connected to can be asked without changing
+  anything.** `GET /api/playground/queries` lists the read commands of
+  the connectors that have an instance switched on (and the reputation
+  look-ups), by system or by words, with their arguments.
+  `POST /api/playground/query` runs one of them and waits for what it
+  gives: `{ "line": "!sentinelone-sdl-get-alert id=…" }` answers with
+  `status`, `output` and `error`. A command that changes something
+  outside, a script and a command about an incident are refused with
+  403, and there is no `confirm` to send: what changes something stays
+  with `POST /api/playground/command`. An integration that may only read
+  (an assistant that investigates) is given these two.
+
+- **An admin can open a class of data for the commands.** A command typed
+  in the War Room or the Playground, and a query, passes the data guard
+  with nothing opened, and the playbook it runs as is not one to open:
+  a look-up of a user by e-mail address in a connected system was held
+  with no way to let it go. Settings, Automation, Network and data now
+  lists the classes a command may send, each closed until an admin opens
+  it behind the double check (`GET` and `PUT /api/playground/guard`),
+  with both in the audit log. Whole messages, files, samples and TLP:RED
+  data cannot be opened for a command. A held command now says where its
+  classes are opened. What is opened here opens nothing in a playbook:
+  a pack cannot bring a playbook with the name of the one the commands
+  run as, and no playbook node or bulk action starts it.
+
+- **What a look-up never sends covers e-mail addresses.** A playbook or a
+  command that asks the sources about an e-mail address (`!email`,
+  `nik.reputation`) passed the data guard only: an address under an
+  allowlisted domain, under an internal name or marked TLP:RED went to
+  the sources once e-mail addresses were opened. The rule of the look-ups
+  is now asked about it first, as for an address, a domain, a URL and a
+  hash, and no setting loosens it.
+
+- **An API key can ask who it is.** `GET /api/auth/me` answered a signed-in
+  person only, and 401 to a key. It now answers a key too: `user` describes
+  the key as an account (`username` is `api:<label>`, the name the audit log
+  gives it, with its `roles` and `permissions`), `apiKey` is its record and
+  there is no `session`. An integration checks the key it was given this
+  way, and reads what the key may do. A person is answered as before.
+
+### Changed
+
+- **A colleague's e-mail address is an e-mail address.** With the
+  organisation's own domains set, `anna@corp.example` was held twice, as
+  an e-mail address and as an internal name, so letting it go needed
+  internal names opened too. An address right under one of the own
+  domains, standing as an address, is now an e-mail address only. A host
+  is still a host: an address under a name of ours
+  (`svc@srv01.corp.example`), one glued to a link, and one followed by a
+  port or a path are read as internal names, as before.
+
+### Fixed
+
+- **`!ip value=8.8.8.8` is the command it looks like.** The list of
+  commands gives the look-ups (`!ip`, `!domain`, `!url`, `!file`,
+  `!email`) one argument called `value`, and typing it by that name was
+  refused: only `!ip 8.8.8.8` ran. Both are read now.
+
+- **Two changes at once to what may leave no longer lose one.** The
+  classes opened for a playbook, for the commands and for the look-ups,
+  and the shared settings beside them, were read and written whole with
+  no lock: an admin closing a class while another opened one could leave
+  it open with the audit log saying closed. Each is now changed under
+  the lock of its row.
+
 ## [7.4.0] - 2026-12-28
 
 ### Added
