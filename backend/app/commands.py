@@ -237,8 +237,12 @@ def resolve(db: OrmSession, parsed: Parsed) -> Target:
     """The node a parsed ``!`` line runs. Raises ``CommandError``."""
     name = parsed.name
     if name.lower() in REPUTATION:
-        if len(parsed.positional) != 1 or parsed.args:
+        # The value is typed by itself, or by its name as the list of commands gives it (value=…).
+        named = [parsed.args["value"]] if set(parsed.args) == {"value"} and not parsed.positional else []
+        given = named or (list(parsed.positional) if not parsed.args else [])
+        if len(given) != 1 or isinstance(given[0], (list, dict)) or not str(given[0]).strip():
             raise CommandError(f"!{name.lower()} takes one value: !{name.lower()} <what to look up>")
+        parsed.positional[:] = [given[0]]
         args = {"kind": name.lower(), "value": _templated(parsed.positional[0])}
         node = {"kind": "action", "config": {"action": "nik.reputation", "args": args, "approval": {"ask": False}}}
         typed = str(parsed.positional[0])

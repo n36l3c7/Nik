@@ -347,6 +347,14 @@ def test_a_reputation_command_asks_the_sources_that_are_on_and_counts_what_is_kn
     assert ran(admin, "!file invoice.exe")["body"]["error"] == "That is not a file hash (MD5, SHA-1 or SHA-256)"
     assert ran(admin, "!domain not_a_domain")["body"]["error"].startswith("That is not a domain")
     assert typed(admin, "!ip").json()["detail"] == "!ip takes one value: !ip <what to look up>"
+    # The value by its name, as the list of commands gives the argument, is the same command.
+    for line in ("!ip value=8.8.8.8", '!IP value="8.8.8.8"'):
+        with SessionLocal() as db:
+            target = commands.resolve(db, commands.parse(line))
+        assert target.title == "ip 8.8.8.8" and target.lookup == ("ip", "8.8.8.8"), line
+        assert target.node["config"]["args"] == {"kind": "ip", "value": "8.8.8.8"}, line
+    for line in ("!ip value=8.8.8.8 9.9.9.9", "!ip ip=8.8.8.8", "!ip value=8.8.8.8 kind=url", '!ip value=""'):
+        assert typed(admin, line).json()["detail"] == "!ip takes one value: !ip <what to look up>", line
     assert typed(admin, "!ip 8.8.8.8 extra=1").status_code == 400
 
 

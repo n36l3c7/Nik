@@ -62,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`!ip value=8.8.8.8` is the command it looks like.** The list of
+  commands gives the look-ups (`!ip`, `!domain`, `!url`, `!file`,
+  `!email`) one argument called `value`, and typing it by that name was
+  refused: only `!ip 8.8.8.8` ran. Both are read now.
+
 - **Two changes at once to what may leave no longer lose one.** The
   classes opened for a playbook, for the commands and for the look-ups,
   and the shared settings beside them, were read and written whole with
