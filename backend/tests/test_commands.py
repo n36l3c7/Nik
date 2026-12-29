@@ -604,3 +604,45 @@ def test_a_held_command_does_not_promise_what_cannot_be_opened():
     said = whole.sentence(commands=True)
     assert "an admin can open" not in said and said.endswith("are a playbook's to send")
     assert whole.sentence().endswith("This playbook may not send them: an admin can open them for it")
+
+
+def test_a_class_is_opened_and_closed_under_the_lock_of_its_row(admin: TestClient):
+    """Each list of opened classes is read and written whole. The tests run on SQLite, which has no
+    row locks and takes the writers one at a time itself: what is checked here is that each route
+    asks for the lock (``FOR UPDATE``) on the row it is about to write, before it reads the list."""
+    from sqlalchemy import event
+    from sqlalchemy.orm import Session
+
+    locked: list[str] = []
+
+    def seen(state):
+        if state.is_select and getattr(state.statement, "_for_update_arg", None) is not None:
+            locked.extend(table.name for table in state.statement.froms)
+
+    made = admin.post("/api/automation/playbooks", json={"name": "Sends"})
+    assert made.status_code == 201, made.text
+    playbook = made.json()["id"]
+    # The row of the settings and the playbook the commands run as exist before they are locked.
+    assert admin.put("/api/settings", json={"iocAllowlist": []}).status_code == 200
+    assert (
+        admin.post("/api/playground/command", json={"line": "a note to make the commands' playbook"}).status_code < 300
+    )
+
+    event.listen(Session, "do_orm_execute", seen)
+    try:
+        for path, body, table in (
+            ("/api/playground/guard", {"class": "email_address", "confirmName": "E-mail addresses"}, "playbooks"),
+            (
+                f"/api/automation/playbooks/{playbook}/data-allow",
+                {"class": "subject", "confirmName": "Sends"},
+                "playbooks",
+            ),
+            ("/api/enrichment/guard", {"class": "email_address", "confirmName": "E-mail addresses"}, "settings"),
+            ("/api/settings", {"iocAllowlist": ["example.org"]}, "settings"),
+        ):
+            locked.clear()
+            answer = admin.put(path, json={**body, "acknowledged": True})
+            assert answer.status_code == 200, (path, answer.text)
+            assert table in locked, path
+    finally:
+        event.remove(Session, "do_orm_execute", seen)

@@ -49,6 +49,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   there is no `session`. An integration checks the key it was given this
   way, and reads what the key may do. A person is answered as before.
 
+### Changed
+
+- **A colleague's e-mail address is an e-mail address.** With the
+  organisation's own domains set, `anna@corp.example` was held twice, as
+  an e-mail address and as an internal name, so letting it go needed
+  internal names opened too. An address right under one of the own
+  domains, standing as an address, is now an e-mail address only. A host
+  is still a host: an address under a name of ours
+  (`svc@srv01.corp.example`), one glued to a link, and one followed by a
+  port or a path are read as internal names, as before.
+
+### Fixed
+
+- **Two changes at once to what may leave no longer lose one.** The
+  classes opened for a playbook, for the commands and for the look-ups,
+  and the shared settings beside them, were read and written whole with
+  no lock: an admin closing a class while another opened one could leave
+  it open with the audit log saying closed. Each is now changed under
+  the lock of its row.
+
 ## [7.4.0] - 2026-12-28
 
 ### Added

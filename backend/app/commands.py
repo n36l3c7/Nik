@@ -468,10 +468,22 @@ def guard_classes(db: OrmSession) -> list[dict[str, Any]]:
     ]
 
 
+def lock_guard(db: OrmSession) -> Playbook:
+    """The playbook the commands run as, locked until the commit and read fresh: what is opened for
+    the commands is read and written whole, and whoever changes it reads it under this lock. The
+    lock leaves the runs of the commands alone (they only point at the row)."""
+    row = adhoc_playbook(db)
+    db.refresh(row, with_for_update={"key_share": True})
+    return row
+
+
 def set_guard(db: OrmSession, name: str, allow: bool, actor: str) -> bool:
     """Open or close a class for the commands. True when something changed. The caller checked
     the class, the double check and who asks; nothing here is committed."""
     row = adhoc_playbook(db)
+    # Two admins at once each read the list and write it whole: the row is locked and read again,
+    # so the second works on what the first left.
+    lock_guard(db)
     opened = set(row.data_allow or [])
     if allow == (name in opened):
         return False

@@ -65,6 +65,9 @@ def set_guard(body: GuardIn, caller: Principal = Depends(admin_principal), db: O
     if body.dataClass not in commands.GUARD_CLASSES:
         raise HTTPException(status_code=400, detail="This class of data cannot be opened for the commands")
     label = guard.CLASSES[body.dataClass]["label"]
+    # Whether it is open is read under the lock: closed by another admin a moment ago, it is opened
+    # again only with the double check.
+    commands.lock_guard(db)
     is_open = any(item["open"] for item in commands.guard_classes(db) if item["id"] == body.dataClass)
     if body.allow and not is_open and (not body.acknowledged or body.confirmName != label):
         raise HTTPException(
