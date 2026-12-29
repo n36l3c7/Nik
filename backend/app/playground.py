@@ -12,6 +12,7 @@ the context) fails and says so, and a reputation command adds no indicator.
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any
 
@@ -100,6 +101,28 @@ def step_detail(db: OrmSession, row: PlaygroundEntry) -> dict[str, Any] | None:
         "startedAt": step.started_at,
         "finishedAt": step.finished_at,
     }
+
+
+# How often a query looks whether its command is over.
+WAIT_EVERY = 0.4
+
+
+def wait_for_step(db: OrmSession, run_id: str, seconds: float) -> RunStep | None:
+    """The step of the command of a run, once it is over or after ``seconds`` (as it is then;
+    None when it has not started). The worker writes it from another process: every look is a
+    new read."""
+    until = time.monotonic() + max(0.0, seconds)
+    while True:
+        db.expire_all()
+        step = db.scalars(
+            select(RunStep).where(RunStep.run_id == run_id, RunStep.node_id == "command").order_by(RunStep.seq.desc())
+        ).first()
+        if step is not None and step.status in ("done", "failed", "skipped", "interrupted"):
+            return step
+        db.rollback()  # end the read, so the next one sees what was committed since
+        if time.monotonic() >= until:
+            return step
+        time.sleep(WAIT_EVERY)
 
 
 def step_done(db: OrmSession, run: Run, step: RunStep, node: dict, *, error: str | None = None) -> bool:

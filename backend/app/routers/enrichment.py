@@ -116,6 +116,9 @@ def set_guard(body: GuardIn, caller: Principal = Depends(admin_principal), db: O
     opening names the sources that will be able to receive the class."""
     if body.dataClass not in service.GUARD_CLASSES:
         raise HTTPException(status_code=400, detail="This class of data cannot be opened for the look-ups")
+    # The list is read and written whole: under the lock of the settings' row, read fresh, so that
+    # two changes at once are made one after the other and none is lost.
+    db.get(Setting, SETTINGS_ID, with_for_update=True, populate_existing=True)
     shared = read_settings(db)
     opened = set(service.config(shared)["guardOpen"])
     label = guard.CLASSES[body.dataClass]["label"]

@@ -12,7 +12,8 @@ the background worker):
 - private, loopback, link-local and other non-public addresses, internal
   names (no dot, ``.local``, ``.lan``, ``.internal``, ``.corp``,
   ``.home.arpa``…) and URLs on them;
-- values on the IOC allowlist (Settings -> IOC allowlist);
+- values on the IOC allowlist (Settings -> IOC allowlist), an e-mail address
+  under an allowlisted domain among them;
 - values seen in an incident whose report is classified **TLP:RED**, and
   values or lists an analyst marked TLP:RED.
 
@@ -35,7 +36,9 @@ organisation's domains change what the value is.
 **Automatic look-ups** (Settings -> Threat intelligence) are off until an
 analyst turns them on, per type: IP addresses, URLs and domains, file
 hashes. The worker (``worker.py``) checks each new indicator once with
-every source that is on and takes its type. E-mail addresses are never sent.
+every source that is on and takes its type. E-mail addresses are never sent
+by them: a playbook or a command asks about one (``nik.reputation``), under
+the same rule (``never_sent``) and then the data guard.
 An indicator incidents hold only because it was found in them as they came
 in (``indicators_found.py``) is left out of the automatic look-ups unless
 the setting of the finding says to ask about those too.
@@ -192,10 +195,18 @@ def blocked(db: OrmSession, kind: str, value: str, allowlist: Allowlist, red: se
     """Why the value must not leave Nik, or None."""
     if kind not in LOOKUP_TYPES:
         return "this type is never sent to external services"
-    if kind == "ip":
+    return never_sent(db, kind, value, allowlist, red)
+
+
+def never_sent(db: OrmSession, kind: str, value: str, allowlist: Allowlist, red: set[str] | None = None) -> str | None:
+    """The rule of the look-ups on one value: why no source may be asked about it, or None. It is
+    the whole of ``blocked`` for the types that are looked up, and it is asked by itself for an
+    e-mail address, which only a playbook or a command sends (``nik.reputation``): an address
+    under an internal name, on the allowlist or TLP:RED stays in, whatever the data guard lets go."""
+    if kind in ("ip", "domain"):
         reason = internal_host(value)
-    elif kind == "domain":
-        reason = internal_host(value)
+    elif kind == "email":
+        reason = internal_host(value.rsplit("@", 1)[-1])
     elif kind == "url":
         from urllib.parse import urlsplit
 

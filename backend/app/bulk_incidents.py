@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session as OrmSession
 
 from . import archive, bulk, incident_tags, indicators_found, mirror
 from . import fields as registry
+from .automation import guard
 from .core import audit
 from .core.locking import lock_incident
 from .core.models import Incident, Playbook, Run
@@ -272,7 +273,7 @@ def _clean_playbook(db: OrmSession, params: dict[str, Any], _caller: Principal) 
     from .automation import triggers
 
     row = db.get(Playbook, str(params.get("playbook") or ""))
-    if row is None:
+    if row is None or row.id == guard.COMMANDS_PLAYBOOK:
         raise bulk.BulkError("There is no such playbook", 404)
     config = triggers.trigger_config(db, row) if row.current_version else {}
     if not config.get("manual"):
@@ -303,7 +304,7 @@ def _playbook(db: OrmSession, ref: str, params: dict[str, Any], caller: Principa
     from .routers.automation import start_by_hand
 
     row = db.get(Playbook, params["playbook"])
-    if row is None:
+    if row is None or row.id == guard.COMMANDS_PLAYBOOK:
         raise bulk.Refused("The playbook is not there any more")
     run = start_by_hand(db, row, "incident", ref, caller.actor)
     db.info.setdefault("bulk_runs", []).append(run.id)

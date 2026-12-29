@@ -38,11 +38,11 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from . import war_room
-from .automation import actions, engine
+from .automation import actions, engine, guard
 from .core.models import Connection, Incident, Playbook, PlaybookVersion, Run, Script
 from .core.security import now_iso
 
-ADHOC_ID = "adhoc"
+ADHOC_ID = guard.COMMANDS_PLAYBOOK
 _WHAT = {
     "ip": "an IP address",
     "domain": "a domain",
@@ -237,8 +237,12 @@ def resolve(db: OrmSession, parsed: Parsed) -> Target:
     """The node a parsed ``!`` line runs. Raises ``CommandError``."""
     name = parsed.name
     if name.lower() in REPUTATION:
-        if len(parsed.positional) != 1 or parsed.args:
+        # The value is typed by itself, or by its name as the list of commands gives it (value=…).
+        named = [parsed.args["value"]] if set(parsed.args) == {"value"} and not parsed.positional else []
+        given = named or (list(parsed.positional) if not parsed.args else [])
+        if len(given) != 1 or isinstance(given[0], (list, dict)) or not str(given[0]).strip():
             raise CommandError(f"!{name.lower()} takes one value: !{name.lower()} <what to look up>")
+        parsed.positional[:] = [given[0]]
         args = {"kind": name.lower(), "value": _templated(parsed.positional[0])}
         node = {"kind": "action", "config": {"action": "nik.reputation", "args": args, "approval": {"ask": False}}}
         typed = str(parsed.positional[0])
@@ -269,6 +273,62 @@ def resolve(db: OrmSession, parsed: Parsed) -> Target:
         changes=spec.changes(args),
         connector=connector,
     )
+
+
+# How many commands a search of the read commands gives with their arguments.
+QUERY_SHOWN = 40
+
+
+def read_commands(db: OrmSession, about: str = "") -> dict[str, Any]:
+    """The commands that only read and can run now: those of the connectors with an instance that
+    is on, and the reputation look-ups. A command that changes something outside, and a script
+    (which is code), is never one of them.
+
+    With nothing asked: the systems there are and the names of their commands. With ``about``
+    (words looked for in the name, the description and the system, all of them): the commands
+    that match, with their arguments, ``QUERY_SHOWN`` at most."""
+    connected = set(db.scalars(select(Connection.connector_id).where(Connection.enabled.is_(True))))
+    found: list[dict[str, Any]] = []
+    for item in catalog(db):
+        if item["changesOutside"] or item["group"] == "Scripts":
+            continue
+        if item["needsConnection"]:
+            spec = _action_of(db, item["name"])
+            if spec is None or str(spec.extra.get("connector") or "") not in connected:
+                continue
+        elif item["group"] != "Reputation":
+            continue  # what works on an incident: the Playground has none
+        found.append(item)
+    words = [word for word in about.lower().split() if word][:10]
+    if not words:
+        systems: dict[str, list[str]] = {}
+        for item in found:
+            systems.setdefault(item["group"], []).append(item["name"])
+        return {
+            "systems": [{"system": name, "commands": names} for name, names in systems.items()],
+            "total": len(found),
+        }
+    matching = [
+        item
+        for item in found
+        if all(word in f"{item['name']} {item['description']} {item['group']}".lower() for word in words)
+    ]
+    return {
+        "commands": [
+            {
+                "name": item["name"],
+                "system": item["group"],
+                "description": item["description"],
+                "arguments": item["arguments"],
+                "line": "!"
+                + item["name"]
+                + "".join(f" {argument['name']}=…" for argument in item["arguments"] if argument.get("required")),
+            }
+            for item in matching[:QUERY_SHOWN]
+        ],
+        "total": len(matching),
+        "more": max(0, len(matching) - QUERY_SHOWN),
+    }
 
 
 def _arguments(declared: list[dict], parsed: Parsed) -> dict[str, Any]:
@@ -389,6 +449,53 @@ def adhoc_playbook(db: OrmSession) -> Playbook:
         db.add(row)
         db.flush()
     return row
+
+
+# The classes of the data guard an admin can open for the commands. Whole messages, files, samples
+# and TLP:RED data are never among them: a command is typed by one person and read by nobody else
+# before it runs, and those are opened for a playbook somebody wrote and others can read.
+GUARD_CLASSES = tuple(name for name, meta in guard.CLASSES.items() if not meta["sensitive"])
+
+
+def guard_classes(db: OrmSession) -> list[dict[str, Any]]:
+    """The classes an admin can open for the commands, as Settings shows them, each open or not."""
+    row = db.get(Playbook, ADHOC_ID)  # not made yet: nothing is open
+    opened = set(row.data_allow or []) if row is not None else set()
+    return [
+        {
+            "id": name,
+            "label": guard.CLASSES[name]["label"],
+            "warning": guard.CLASSES[name]["warning"],
+            "open": name in opened,
+        }
+        for name in GUARD_CLASSES
+    ]
+
+
+def lock_guard(db: OrmSession) -> Playbook:
+    """The playbook the commands run as, locked until the commit and read fresh: what is opened for
+    the commands is read and written whole, and whoever changes it reads it under this lock. The
+    lock leaves the runs of the commands alone (they only point at the row)."""
+    row = adhoc_playbook(db)
+    db.refresh(row, with_for_update={"key_share": True})
+    return row
+
+
+def set_guard(db: OrmSession, name: str, allow: bool, actor: str) -> bool:
+    """Open or close a class for the commands. True when something changed. The caller checked
+    the class, the double check and who asks; nothing here is committed."""
+    row = adhoc_playbook(db)
+    # Two admins at once each read the list and write it whole: the row is locked and read again,
+    # so the second works on what the first left.
+    lock_guard(db)
+    opened = set(row.data_allow or [])
+    if allow == (name in opened):
+        return False
+    opened.symmetric_difference_update({name})
+    row.data_allow = [item for item in GUARD_CLASSES if item in opened]
+    row.updated_at = now_iso()
+    row.updated_by = actor
+    return True
 
 
 def start(

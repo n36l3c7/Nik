@@ -27,6 +27,11 @@ def policy_for(db: OrmSession, playbook: Any, extra_hosts: tuple[str, ...] = ())
     return egress.Policy(mode=playbook.egress_mode or "listed", hosts=frozenset(h.lower() for h in hosts if h))
 
 
+def _typed(call: Call) -> bool:
+    """Whether the call is a command somebody typed, not a node of a playbook somebody wrote."""
+    return getattr(call.playbook, "id", None) == guard.COMMANDS_PLAYBOOK
+
+
 def guarded(call: Call, payload: dict[str, Any], argument_names: dict[str, str] | None = None) -> tuple[dict, dict]:
     """Pass a payload through the data guard. Returns ``(payload, what was decided)``:
     the payload as it may leave (with ``held: drop`` on the node, without what was held).
@@ -48,7 +53,7 @@ def guarded(call: Call, payload: dict[str, Any], argument_names: dict[str, str] 
         again = guard.check(cleaned, frozenset(), opened, context)
         if again.allowed:
             return cleaned, {**decision.as_dict(), "dropped": True}
-    raise ActionError(decision.sentence(), retry=False, request={"held": decision.as_dict()})
+    raise ActionError(decision.sentence(_typed(call)), retry=False, request={"held": decision.as_dict()})
 
 
 def _files_decision(call: Call, found: list[dict[str, Any]], context: guard.Context, opened: frozenset):
@@ -129,7 +134,7 @@ def guarded_message(
     if call.held == "drop":
         decided["dropped"] = True
         return held_parts, carried
-    raise ActionError(total.sentence(), retry=False, request={"held": decided})
+    raise ActionError(total.sentence(_typed(call)), retry=False, request={"held": decided})
 
 
 def _fail(error: egress.EgressError) -> ActionError:
