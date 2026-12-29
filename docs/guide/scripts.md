@@ -152,6 +152,8 @@ The **Playground** (on the rail, or `/playground`) is the War Room without an in
 2. Type `!` and the command: the commands that match are listed, then the arguments still to give. ++enter++ runs it.
 3. Plain text, or `/note`, is a note to yourself. `/assign` and `/close` are refused.
 
+An integration that may only read has two routes of its own. `GET /api/playground/queries` lists the read commands that can run now: those of the connectors with an instance switched on, and the reputation look-ups (`?about=alert` gives the ones that match, with their arguments). `POST /api/playground/query` with `{ "line": "!name argument=value" }` runs one and waits for its result (`wait`, 60 seconds by default, 110 at most; a slower one answers `running` and is followed by its run). A command that changes something outside, and a script, are refused there.
+
 ![The Playground with a look-up and its result](../img/guide/scripts-5-playground.png)
 
 - **Nothing touches an incident.** A command that needs one fails and says so; `!ip` and the other look-ups add no indicator.

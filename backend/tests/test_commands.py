@@ -348,3 +348,147 @@ def test_a_reputation_command_asks_the_sources_that_are_on_and_counts_what_is_kn
     assert ran(admin, "!domain not_a_domain")["body"]["error"].startswith("That is not a domain")
     assert typed(admin, "!ip").json()["detail"] == "!ip takes one value: !ip <what to look up>"
     assert typed(admin, "!ip 8.8.8.8 extra=1").status_code == 400
+
+
+# --------------------------------------------------------------------------- #
+# Queries: the read commands of the connected systems                         #
+# --------------------------------------------------------------------------- #
+WALL = textwrap.dedent(
+    """\
+    name: Acme Wall
+    id: acme-wall
+    version: 1
+    configuration:
+      - { name: url, type: url, required: true }
+      - { name: credentials, type: basic }
+    base_url: "{{ config.url }}"
+    commands:
+      - name: get-rule
+        description: One rule of the firewall.
+        arguments: [{ name: id, type: text, required: true }]
+        request: { method: GET, path: "/rules/{{ args.id }}" }
+      - name: block-host
+        description: Block a host on the firewall.
+        changes_outside: true
+        arguments: [{ name: host, type: text, required: true }]
+        request: { method: POST, path: "/blocks", json: { host: "{{ args.host }}" } }
+    """
+)
+
+
+def _wall(on: bool = True) -> None:
+    with SessionLocal() as db:
+        ca.install(db, WALL, "admin")
+        row = Connection(
+            id="9" * 32,
+            name="Wall",
+            connector_id="acme-wall",
+            config={"url": "https://desk.example.com"},
+            enabled=on,
+            created_at=now_iso(),
+            updated_at=now_iso(),
+        )
+        ca.store_secrets(row, {"username": "svc", "password": "s3cret-pass"})
+        db.add(row)
+        for other in db.scalars(select(Connection).where(Connection.name == "Desk test")):
+            other.enabled = False  # one instance of the desk, so that no command asks which
+        db.commit()
+
+
+def test_a_query_runs_a_read_command_of_a_connector_and_gives_what_it_read(admin: TestClient, desk, monkeypatch):
+    from app import playground
+
+    _wall()
+    desk.answer("desk.example.com", 200, {"id": "t-9", "state": "open"}, path="/tickets/T-9")
+    # The worker is another process: here it works while the answer waits.
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: worker.drain())
+    answer = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-9"})
+    assert answer.status_code == 200, answer.text
+    got = answer.json()
+    assert (got["command"], got["status"], got["error"]) == ("acme-desk-get-ticket", "done", None)
+    assert got["output"]["state"] == "open"
+    # It is a run like any other, written in the caller's Playground and in the audit log.
+    assert admin.get(f"/api/automation/runs/{got['runId']}").json()["status"] == "done"
+    assert [entry["kind"] for entry in admin.get("/api/playground").json()["entries"]] == ["command", "result"]
+    audit = admin.get("/api/audit", params={"q": "action:playground.query"}).json()["entries"]
+    assert len(audit) == 1 and "acme-desk-get-ticket" in audit[0]["details"]
+
+    # A command that fails says why; one that is slower than the wait is followed by its run.
+    failed = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-404"}).json()
+    assert failed["status"] == "failed" and failed["error"] and failed["output"] is None
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: None)
+    slow = admin.post("/api/playground/query", json={"line": "!acme-desk-get-ticket number=T-9", "wait": 0})
+    assert slow.status_code == 200 and slow.json()["status"] == "running" and slow.json()["output"] is None
+    worker.drain()
+    assert admin.get(f"/api/automation/runs/{slow.json()['runId']}").json()["status"] == "done"
+
+
+def test_a_query_never_changes_anything_and_runs_no_code(admin: TestClient, desk):
+    _wall()
+    sent = len(desk.requests)
+    runs = lambda: len(admin.get("/api/automation/runs").json()["runs"])  # noqa: E731
+    before = runs()
+    for line, why in (
+        ("!acme-wall-block-host host=evil.example", "changes something outside Nik: a query only reads"),
+        ("!test-block host=evil.example", "is not a read command of a connector"),
+        ("!test-echo text=hello", "is not a read command of a connector"),
+        ('!nik-add-note text="written by a query"', "is not a read command of a connector"),
+    ):
+        refused = admin.post("/api/playground/query", json={"line": line})
+        assert refused.status_code == 403 and why in refused.json()["detail"], line
+    # Sending ``confirm`` does not open it: the body knows no such thing.
+    pushed = admin.post(
+        "/api/playground/query", json={"line": "!acme-wall-block-host host=evil.example", "confirm": True}
+    )
+    assert pushed.status_code == 403
+    for line in ("a note to myself", "/note hello", "/close", "!no-such-command", "!acme-wall-get-rule colour=red"):
+        assert admin.post("/api/playground/query", json={"line": line}).status_code == 400, line
+    worker.drain()
+    assert runs() == before and len(desk.requests) == sent and admin.get("/api/playground").json()["entries"] == []
+
+    # Who may not run automations may not query, and automation that is stopped runs nothing.
+    viewer = make_key(admin, label="viewer", roles=["viewer"])
+    with TestClient(admin.app) as other:
+        assert other.post("/api/playground/query", headers=viewer, json={"line": "!ip 8.8.8.8"}).status_code == 403
+        assert other.get("/api/playground/queries", headers=viewer).status_code == 403
+    admin.put("/api/automation/state", json={"enabled": False})
+    assert admin.post("/api/playground/query", json={"line": "!acme-wall-get-rule id=1"}).status_code == 409
+    admin.put("/api/automation/state", json={"enabled": True})
+
+
+def test_a_script_is_code_and_is_never_a_query(admin: TestClient, sandbox):
+    from tests.test_automation_scripts import make_script
+
+    make_script(admin, "LookAround")
+    refused = admin.post("/api/playground/query", json={"line": "!LookAround n=2"})
+    assert refused.status_code == 403 and "is not a read command" in refused.json()["detail"]
+    assert admin.get("/api/playground").json()["entries"] == []
+    assert "LookAround" not in str(admin.get("/api/playground/queries").json())
+
+
+def test_the_read_commands_listed_are_those_that_can_run_now(admin: TestClient, desk):
+    _wall()
+    listed = admin.get("/api/playground/queries").json()
+    systems = {item["system"]: item["commands"] for item in listed["systems"]}
+    assert systems["Acme Wall"] == ["acme-wall-get-rule"]  # not the one that blocks
+    assert "acme-desk-get-ticket" in systems["Acme Desk"] and "ip" in systems["Reputation"]
+    assert "Scripts" not in systems and "Test" not in systems
+    assert listed["total"] == sum(len(names) for names in systems.values())
+
+    found = admin.get("/api/playground/queries", params={"about": "wall rule"}).json()
+    assert found["total"] == 1 and found["more"] == 0
+    assert found["commands"][0] == {
+        "name": "acme-wall-get-rule",
+        "system": "Acme Wall",
+        "description": "One rule of the firewall.",
+        "arguments": found["commands"][0]["arguments"],
+        "line": "!acme-wall-get-rule id=…",
+    }
+    assert found["commands"][0]["arguments"][0]["name"] == "id"
+    assert admin.get("/api/playground/queries", params={"about": "block"}).json()["commands"] == []
+
+    # A connector with no instance that is on has nothing to ask.
+    with SessionLocal() as db:
+        db.get(Connection, "9" * 32).enabled = False
+        db.commit()
+    assert "Acme Wall" not in {item["system"] for item in admin.get("/api/playground/queries").json()["systems"]}

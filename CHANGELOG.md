@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The systems Nik is connected to can be asked without changing
+  anything.** `GET /api/playground/queries` lists the read commands of
+  the connectors that have an instance switched on (and the reputation
+  look-ups), by system or by words, with their arguments.
+  `POST /api/playground/query` runs one of them and waits for what it
+  gives: `{ "line": "!sentinelone-sdl-get-alert id=…" }` answers with
+  `status`, `output` and `error`. A command that changes something
+  outside, a script and a command about an incident are refused with
+  403, and there is no `confirm` to send: what changes something stays
+  with `POST /api/playground/command`. An integration that may only read
+  (an assistant that investigates) is given these two.
+
+- **An API key can ask who it is.** `GET /api/auth/me` answered a signed-in
+  person only, and 401 to a key. It now answers a key too: `user` describes
+  the key as an account (`username` is `api:<label>`, the name the audit log
+  gives it, with its `roles` and `permissions`), `apiKey` is its record and
+  there is no `session`. An integration checks the key it was given this
+  way, and reads what the key may do. A person is answered as before.
+
 ## [7.4.0] - 2026-12-28
 
 ### Added

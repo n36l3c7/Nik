@@ -23,6 +23,12 @@ class LineIn(BaseModel):
     confirm: bool = False
 
 
+class QueryIn(BaseModel):
+    line: str = Field(min_length=2, max_length=commands.LINE_MAX, description="!name argument=value")
+    # How long the answer waits for the result, in seconds.
+    wait: int = Field(default=60, ge=0, le=110)
+
+
 @router.get("")
 def list_entries(
     limit: int = Query(200, ge=1, le=playground.MAX_SHOWN),
@@ -70,6 +76,67 @@ def run_line(body: LineIn, caller: Principal = Depends(runner_principal), db: Or
     audit.record(db, caller.actor, "playground.command", f"Ran {target.title} in the Playground", target=target.title)
     db.commit()
     return JSONResponse(status_code=201, content={**playground.out(entry), "runId": run.id})
+
+
+@router.get("/queries")
+def list_queries(
+    about: str = Query("", max_length=200, description="Words looked for in the name, the description and the system."),
+    _caller: Principal = Depends(runner_principal),
+    db: OrmSession = Depends(get_db),
+) -> dict:
+    """The read commands of the systems Nik is connected to (an EDR, a SIEM, a ticketing system,
+    threat intelligence): what ``POST /api/playground/query`` runs. Look here when something is
+    not in Nik itself: an alert, a detection, an event, an endpoint, a user, a log. With nothing
+    asked it gives the systems and the names of their commands; with ``about`` (``alert``,
+    ``sentinelone query``) the commands that match, with their arguments and the line to send."""
+    return commands.read_commands(db, about)
+
+
+@router.post("/query", response_model=None)
+def run_query(body: QueryIn, caller: Principal = Depends(runner_principal), db: OrmSession = Depends(get_db)):
+    """Read from a system Nik is connected to, with one read command of a connector, and wait
+    for what it gives: ``!sentinelone-sdl-get-alert id=…``. The commands and their arguments are
+    listed by ``GET /api/playground/queries``. It changes nothing, in Nik or outside: a command
+    that changes something outside, and a script, is refused (``403``) and belongs to
+    ``POST /api/playground/command``. The answer holds ``status`` (``done``, ``failed``, or
+    ``running`` when it took longer than ``wait``: ``GET /api/automation/runs/{runId}`` follows
+    it), ``output`` and ``error``."""
+    try:
+        parsed = commands.parse(body.line)
+    except commands.CommandError as error:
+        raise HTTPException(status_code=400, detail=error.message) from None
+    if parsed.kind != "command":
+        raise HTTPException(status_code=400, detail="A query is one command: !name argument=value")
+    if not automation_state.enabled(db):
+        raise HTTPException(status_code=409, detail="Automation is stopped: an admin can start it again in Settings")
+    try:
+        target = commands.resolve(db, parsed)
+    except commands.CommandError as error:
+        raise HTTPException(status_code=400, detail=error.message) from None
+    if target.node.get("kind") != "action" or not (target.connector or target.lookup):
+        raise HTTPException(
+            status_code=403,
+            detail=f"{target.title} is not a read command of a connector: a query runs nothing else",
+        )
+    if target.changes:
+        raise HTTPException(
+            status_code=403,
+            detail=f"{target.title} changes something outside Nik: a query only reads",
+        )
+    entry, run = commands.start(db, None, body.line.strip(), target, parsed, caller.actor)
+    audit.record(db, caller.actor, "playground.query", f"Queried with {target.title}", target=target.title)
+    db.commit()
+    run_id, entry_id = run.id, entry.id
+    step = playground.wait_for_step(db, run_id, body.wait)
+    done = step is not None and step.status in ("done", "failed", "skipped", "interrupted")
+    return {
+        "runId": run_id,
+        "entryId": entry_id,
+        "command": target.title,
+        "status": step.status if done and step is not None else "running",
+        "output": step.output if done and step is not None else None,
+        "error": step.error if done and step is not None else None,
+    }
 
 
 @router.get("/{entry_id}")

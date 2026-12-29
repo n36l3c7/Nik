@@ -34,7 +34,7 @@ Every change is in the audit log: a key appears as `api:<label>`, a session as i
 
 ### Roles and permissions
 
-A route asks for a permission, never for a role. A caller may do what its roles grant together; without the permission it gets 403. `GET /api/auth/me` answers with `roles` and `permissions`. A role given or taken away applies at the next request.
+A route asks for a permission, never for a role. A caller may do what its roles grant together; without the permission it gets 403. `GET /api/auth/me` answers with `roles` and `permissions`, to a person and to an API key alike. A role given or taken away applies at the next request.
 
 | Role | Grants |
 | --- | --- |
@@ -56,7 +56,7 @@ A route asks for a permission, never for a role. A caller may do what its roles 
 | `POST /api/auth/login` | `{ username, password }`; 10 attempts a minute per address |
 | `POST /api/auth/login/code` | `{ code }` or `{ recoveryCode }`, after a password that answered `secondFactor` |
 | `POST /api/auth/logout` | Ends the session |
-| `GET /api/auth/me` | The signed-in caller, its roles and permissions |
+| `GET /api/auth/me` | The caller, its roles and permissions. A person gets `user`, `session` and `server`. An API key gets `user` (the key as an account: `username` is `api:<label>`, as in the audit log), `apiKey` (its record, never the secret) and `server`, and no `session`: how an integration checks the key it was given |
 | `GET /api/auth/bootstrap` | Whether any account exists. While none does, the first `POST /api/users` needs no authentication and creates an admin |
 
 For an account with a second factor, the right password opens no session: the answer is `{ "secondFactor": { "kinds": ["totp"], "recoveryCodes": true, "seconds": 300 } }` and a cookie good only for `/api/auth/login/code`. After five failures in a row (per account and per address) attempts are answered 429 with `Retry-After`.

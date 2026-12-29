@@ -41,6 +41,7 @@ from ..core.security import (
     current_user,
     delete_session,
     must_enrol,
+    principal,
     set_session_cookie,
     verify_password,
 )
@@ -291,13 +292,54 @@ def logout(
     return result
 
 
+def _key_caller(caller: Principal) -> dict[str, Any]:
+    """What ``GET /api/auth/me`` says to an API key: the key in the shape of an account, named
+    as the audit log names it, so that a client reads the roles and the permissions in one place."""
+    from ..core import copy
+
+    key = caller.key
+    if key is None:  # neither a person nor a key: nobody
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    return {
+        "user": {
+            "id": key.id,
+            "username": caller.actor,
+            "roles": caller.roles,
+            "permissions": sorted(caller.permissions),
+            "createdAt": key.created_at,
+            "createdBy": key.created_by,
+            "disabled": False,
+            # A key is not asked for a second factor (core/security.py).
+            "secondFactor": False,
+            "secondFactorRequired": False,
+        },
+        "apiKey": {
+            "id": key.id,
+            "label": key.label,
+            "prefix": key.prefix,
+            "roles": caller.roles,
+            "createdAt": key.created_at,
+            "createdBy": key.created_by,
+            "expiresAt": key.expires_at,
+            "lastUsedAt": key.last_used_at,
+        },
+        "server": copy.describe(),
+    }
+
+
 @router.get("/me", response_model=SignedIn, response_model_exclude_none=True)
-def me(request: Request, user: User = Depends(current_user), db: OrmSession = Depends(get_db)) -> dict:
-    """Return the signed-in user with its ``roles`` and the ``permissions``
-    they grant, or 401 if there is no valid session. ``user.secondFactorRequired``
-    with ``user.secondFactor`` false means the account can do nothing but set
-    its second factor up."""
-    return _signed_in(db, user, current_session(request), signin_policy.load(db))
+def me(request: Request, caller: Principal = Depends(principal), db: OrmSession = Depends(get_db)) -> dict:
+    """Return the caller with its ``roles`` and the ``permissions`` they grant, or 401 when
+    there is no valid session and no valid key.
+
+    For a signed-in person: ``user``, ``session`` and ``server``; ``user.secondFactorRequired``
+    with ``user.secondFactor`` false means the account can do nothing but set its second
+    factor up. For an API key: ``user`` describes the key (``username`` is ``api:<label>``),
+    ``apiKey`` is its record and there is no ``session``: how an integration checks the key it
+    was given and reads what the key may do."""
+    if caller.user is None:
+        return _key_caller(caller)
+    return _signed_in(db, caller.user, current_session(request), signin_policy.load(db))
 
 
 # --------------------------------------------------------------------------- #

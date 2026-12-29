@@ -271,6 +271,62 @@ def resolve(db: OrmSession, parsed: Parsed) -> Target:
     )
 
 
+# How many commands a search of the read commands gives with their arguments.
+QUERY_SHOWN = 40
+
+
+def read_commands(db: OrmSession, about: str = "") -> dict[str, Any]:
+    """The commands that only read and can run now: those of the connectors with an instance that
+    is on, and the reputation look-ups. A command that changes something outside, and a script
+    (which is code), is never one of them.
+
+    With nothing asked: the systems there are and the names of their commands. With ``about``
+    (words looked for in the name, the description and the system, all of them): the commands
+    that match, with their arguments, ``QUERY_SHOWN`` at most."""
+    connected = set(db.scalars(select(Connection.connector_id).where(Connection.enabled.is_(True))))
+    found: list[dict[str, Any]] = []
+    for item in catalog(db):
+        if item["changesOutside"] or item["group"] == "Scripts":
+            continue
+        if item["needsConnection"]:
+            spec = _action_of(db, item["name"])
+            if spec is None or str(spec.extra.get("connector") or "") not in connected:
+                continue
+        elif item["group"] != "Reputation":
+            continue  # what works on an incident: the Playground has none
+        found.append(item)
+    words = [word for word in about.lower().split() if word][:10]
+    if not words:
+        systems: dict[str, list[str]] = {}
+        for item in found:
+            systems.setdefault(item["group"], []).append(item["name"])
+        return {
+            "systems": [{"system": name, "commands": names} for name, names in systems.items()],
+            "total": len(found),
+        }
+    matching = [
+        item
+        for item in found
+        if all(word in f"{item['name']} {item['description']} {item['group']}".lower() for word in words)
+    ]
+    return {
+        "commands": [
+            {
+                "name": item["name"],
+                "system": item["group"],
+                "description": item["description"],
+                "arguments": item["arguments"],
+                "line": "!"
+                + item["name"]
+                + "".join(f" {argument['name']}=…" for argument in item["arguments"] if argument.get("required")),
+            }
+            for item in matching[:QUERY_SHOWN]
+        ],
+        "total": len(matching),
+        "more": max(0, len(matching) - QUERY_SHOWN),
+    }
+
+
 def _arguments(declared: list[dict], parsed: Parsed) -> dict[str, Any]:
     known = {argument["name"]: argument for argument in declared}
     given = dict(parsed.args)
