@@ -234,6 +234,8 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/playground/command"): ("automation.run",),
     ("GET", "/api/playground/{entry_id}"): ("automation.run",),
     ("GET", "/api/playground/queries"): ("automation.run",),
+    ("GET", "/api/playground/guard"): ("automation.run",),
+    ("PUT", "/api/playground/guard"): ("admin",),
     ("POST", "/api/playground/query"): ("automation.run",),
     ("DELETE", "/api/playground"): ("automation.run",),
     # Tasks. Completing or skipping one is for whom it is for, whatever their roles (tasks.may_complete).

@@ -38,11 +38,11 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from . import war_room
-from .automation import actions, engine
+from .automation import actions, engine, guard
 from .core.models import Connection, Incident, Playbook, PlaybookVersion, Run, Script
 from .core.security import now_iso
 
-ADHOC_ID = "adhoc"
+ADHOC_ID = guard.COMMANDS_PLAYBOOK
 _WHAT = {
     "ip": "an IP address",
     "domain": "a domain",
@@ -445,6 +445,41 @@ def adhoc_playbook(db: OrmSession) -> Playbook:
         db.add(row)
         db.flush()
     return row
+
+
+# The classes of the data guard an admin can open for the commands. Whole messages, files, samples
+# and TLP:RED data are never among them: a command is typed by one person and read by nobody else
+# before it runs, and those are opened for a playbook somebody wrote and others can read.
+GUARD_CLASSES = tuple(name for name, meta in guard.CLASSES.items() if not meta["sensitive"])
+
+
+def guard_classes(db: OrmSession) -> list[dict[str, Any]]:
+    """The classes an admin can open for the commands, as Settings shows them, each open or not."""
+    row = db.get(Playbook, ADHOC_ID)  # not made yet: nothing is open
+    opened = set(row.data_allow or []) if row is not None else set()
+    return [
+        {
+            "id": name,
+            "label": guard.CLASSES[name]["label"],
+            "warning": guard.CLASSES[name]["warning"],
+            "open": name in opened,
+        }
+        for name in GUARD_CLASSES
+    ]
+
+
+def set_guard(db: OrmSession, name: str, allow: bool, actor: str) -> bool:
+    """Open or close a class for the commands. True when something changed. The caller checked
+    the class, the double check and who asks; nothing here is committed."""
+    row = adhoc_playbook(db)
+    opened = set(row.data_allow or [])
+    if allow == (name in opened):
+        return False
+    opened.symmetric_difference_update({name})
+    row.data_allow = [item for item in GUARD_CLASSES if item in opened]
+    row.updated_at = now_iso()
+    row.updated_by = actor
+    return True
 
 
 def start(

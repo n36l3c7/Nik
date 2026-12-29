@@ -492,3 +492,115 @@ def test_the_read_commands_listed_are_those_that_can_run_now(admin: TestClient, 
         db.get(Connection, "9" * 32).enabled = False
         db.commit()
     assert "Acme Wall" not in {item["system"] for item in admin.get("/api/playground/queries").json()["systems"]}
+
+
+def _guard(client: TestClient) -> dict:
+    return {item["id"]: item["open"] for item in client.get("/api/playground/guard").json()["guard"]}
+
+
+def test_a_command_that_carries_an_address_is_held_until_an_admin_opens_the_class(admin: TestClient, desk, monkeypatch):
+    from app import playground
+
+    _wall()
+    desk.answer("desk.example.com", 200, {"id": "r-1", "action": "allow"})
+    monkeypatch.setattr(playground.time, "sleep", lambda _seconds: worker.drain())
+    line = {"line": "!acme-wall-get-rule id=anna.bianchi@example.org"}
+
+    # Nothing is open on a server where nobody opened it, and what is whole is not offered at all.
+    assert _guard(admin) == {
+        "incident_text": False,
+        "email_address": False,
+        "subject": False,
+        "private_value": False,
+        "allowlisted": False,
+        "attachment_name": False,
+        "script_output": False,
+    }
+    held = admin.post("/api/playground/query", json=line).json()
+    assert held["status"] == "failed" and held["output"] is None
+    assert held["error"].startswith("Held back: 1 × e-mail addresses. A command may not send them: an admin can open")
+    assert desk.requests == []
+
+    # Opening asks twice, and the name typed is the name of the class as it is written.
+    for body in (
+        {"class": "email_address"},
+        {"class": "email_address", "acknowledged": True, "confirmName": "e-mail addresses"},
+        {"class": "email_address", "acknowledged": False, "confirmName": "E-mail addresses"},
+    ):
+        refused = admin.put("/api/playground/guard", json=body)
+        assert refused.status_code == 400 and "Confirm by ticking the box" in refused.json()["detail"], body
+    # A whole message, a file, a sample and TLP:RED data are no command's to send, whatever is confirmed.
+    for name, label in (("mail_body", "E-mail bodies"), ("attachment", "Attachments"), ("sample", "Samples")):
+        refused = admin.put("/api/playground/guard", json={"class": name, "acknowledged": True, "confirmName": label})
+        assert refused.status_code == 400 and "cannot be opened for the commands" in refused.json()["detail"], name
+    refused = admin.put(
+        "/api/playground/guard", json={"class": "tlp_red", "acknowledged": True, "confirmName": "TLP:RED data"}
+    )
+    assert refused.status_code == 400
+    assert not any(_guard(admin).values()) and desk.requests == []
+
+    check = {"acknowledged": True, "confirmName": "E-mail addresses"}
+    opened = admin.put("/api/playground/guard", json={"class": "email_address", **check})
+    assert opened.status_code == 200, opened.text
+    assert {item["id"] for item in opened.json()["guard"] if item["open"]} == {"email_address"}
+    # Opening it again writes nothing more.
+    assert admin.put("/api/playground/guard", json={"class": "email_address", **check}).status_code == 200
+    audit = admin.get("/api/audit", params={"q": "action:commands.guard.open"}).json()["entries"]
+    assert [entry["details"] for entry in audit] == [
+        "Commands may send e-mail addresses wherever a command reaches: 2 instances that are on (Desk, Wall),"
+        " 0 hosts every playbook may reach (none), and what is turned on or listed later"
+    ]
+
+    sent = admin.post("/api/playground/query", json=line).json()
+    assert (sent["status"], sent["error"]) == ("done", None)
+    assert len(desk.requests) == 1
+    # Only that class left: an address of the inside of the network is held as before.
+    inside = admin.post("/api/playground/query", json={"line": "!acme-wall-get-rule id=10.1.2.3"}).json()
+    assert inside["status"] == "failed" and inside["error"].startswith("Held back: 1 × internal names and addresses.")
+
+    # Closed again, with no check to pass: the same line is held.
+    closed = admin.put("/api/playground/guard", json={"class": "email_address", "allow": False})
+    assert closed.status_code == 200 and not any(_guard(admin).values())
+    audit = admin.get("/api/audit", params={"q": "action:commands.guard.close"}).json()["entries"]
+    assert [entry["details"] for entry in audit] == ["Commands may no longer send e-mail addresses"]
+    assert admin.post("/api/playground/query", json=line).json()["status"] == "failed"
+    assert len(desk.requests) == 1
+
+
+def test_what_is_opened_for_the_commands_opens_nothing_in_a_playbook(admin: TestClient):
+    opened = admin.put(
+        "/api/playground/guard",
+        json={"class": "email_address", "acknowledged": True, "confirmName": "E-mail addresses"},
+    )
+    assert opened.status_code == 200
+    # The commands run as a playbook nobody lists, opens or edits: it is still not one to reach by its id.
+    assert admin.get("/api/automation/playbooks/adhoc").status_code == 404
+    assert (
+        admin.put("/api/automation/playbooks/adhoc/data-allow", json={"class": "subject", "allow": False}).status_code
+        == 404
+    )
+    for playbook in admin.get("/api/automation/playbooks").json()["playbooks"]:
+        assert playbook["id"] != "adhoc" and not playbook.get("dataAllow")
+
+
+def test_the_playbook_the_commands_run_as_is_run_by_nothing_else(admin: TestClient):
+    from app import bulk, bulk_incidents
+
+    check = {"class": "email_address", "acknowledged": True, "confirmName": "E-mail addresses"}
+    assert admin.put("/api/playground/guard", json=check).status_code == 200
+    # A check in bulk cannot start it by its id, whatever it holds.
+    with SessionLocal() as db:
+        with pytest.raises(bulk.BulkError) as refused:
+            bulk_incidents._clean_playbook(db, {"playbook": "adhoc"}, None)
+    assert refused.value.status == 404
+
+
+def test_a_held_command_does_not_promise_what_cannot_be_opened():
+    from app.automation import guard
+
+    openable = guard.Decision(classes=frozenset({"email_address"}), held=frozenset({"email_address"}))
+    assert openable.sentence(commands=True).endswith("an admin can open them in Settings, Automation, Network and data")
+    whole = guard.Decision(classes=frozenset({"attachment"}), held=frozenset({"attachment", "email_address"}))
+    said = whole.sentence(commands=True)
+    assert "an admin can open" not in said and said.endswith("are a playbook's to send")
+    assert whole.sentence().endswith("This playbook may not send them: an admin can open them for it")

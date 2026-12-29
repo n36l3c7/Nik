@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `POST /api/playground/command`. An integration that may only read
   (an assistant that investigates) is given these two.
 
+- **An admin can open a class of data for the commands.** A command typed
+  in the War Room or the Playground, and a query, passes the data guard
+  with nothing opened, and the playbook it runs as is not one to open:
+  a look-up of a user by e-mail address in a connected system was held
+  with no way to let it go. Settings, Automation, Network and data now
+  lists the classes a command may send, each closed until an admin opens
+  it behind the double check (`GET` and `PUT /api/playground/guard`),
+  with both in the audit log. Whole messages, files, samples and TLP:RED
+  data cannot be opened for a command. A held command now says where its
+  classes are opened. What is opened here opens nothing in a playbook:
+  a pack cannot bring a playbook with the name of the one the commands
+  run as, and no playbook node or bulk action starts it.
+
 - **An API key can ask who it is.** `GET /api/auth/me` answered a signed-in
   person only, and 401 to a key. It now answers a key too: `user` describes
   the key as an account (`username` is `api:<label>`, the name the audit log

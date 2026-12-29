@@ -144,7 +144,7 @@ Every command of an installed connector with an instance that is on is a `!` com
 
 - With several instances, name one with `using=`.
 - A command marked *changes* asks for confirmation first.
-- It reaches the host of its instance and the hosts every playbook may reach, through the data guard with no class of data opened.
+- It reaches the host of its instance and the hosts every playbook may reach, through the data guard. No class of data is opened until an administrator opens one in Settings, Automation, Network and data: a command that carries an e-mail address, an internal name or address, or an allowlisted indicator is held until then, and says so. Each class is opened behind the same double check as on a playbook, and is in the audit log. What is opened there is for every command and query, and opens nothing in a playbook; whole messages, files, samples and TLP:RED data are never a command's to send.
 - What it declares is written to the context of the incident.
 
 To find the exact name and arguments, open **Platform settings › Automation › Connectors**, a connector, and its commands: **Try it** opens the [Playground](scripts.md#the-playground) with the line ready.

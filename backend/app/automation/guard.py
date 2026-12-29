@@ -108,6 +108,11 @@ CLASSES: dict[str, dict[str, Any]] = {
     },
 }
 SENSITIVE = frozenset(name for name, meta in CLASSES.items() if meta["sensitive"])
+# The playbook the commands typed in the War Room and the Playground run as (commands.py), and
+# what a held command says: its classes are opened in Settings, not on a playbook's screen.
+COMMANDS_PLAYBOOK = "adhoc"
+COMMANDS_MAY_NOT = "A command may not send them: an admin can open them in Settings, Automation, Network and data"
+COMMANDS_NEVER = "A command may not send them: whole messages, files, samples and TLP:RED data are a playbook's to send"
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}")
 _IPV4 = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.])")
@@ -146,14 +151,18 @@ class Decision:
     def allowed(self) -> bool:
         return not self.held
 
-    def sentence(self) -> str:
-        """What was held back, for the step: fixed words, no value."""
+    def sentence(self, commands: bool = False) -> str:
+        """What was held back, for the step: fixed words, no value. ``commands``: it was a
+        command typed in the War Room or the Playground, which no playbook's screen opens."""
         order = list(CLASSES)
         parts = []
         for name in sorted(self.held, key=lambda held: (order.index(held) if held in order else len(order), held)):
             label = CLASSES.get(name, {}).get("label", name).lower()
             count = self.counts.get(name)
             parts.append(f"{count} × {label}" if count else label)
+        if commands:
+            tail = COMMANDS_NEVER if self.held & SENSITIVE else COMMANDS_MAY_NOT
+            return "Held back: " + ", ".join(parts) + ". " + tail
         return "Held back: " + ", ".join(parts) + ". This playbook may not send them: an admin can open them for it"
 
     def as_dict(self) -> dict:

@@ -56,7 +56,7 @@ from . import fields as registry
 from . import incident_types as types
 from . import lists as named_lists
 from . import mapping, preprocess
-from .automation import catalog, connector_actions, connector_logo, graph, scripts
+from .automation import catalog, connector_actions, connector_logo, graph, guard, scripts
 from .automation import engine as automation_engine
 from .automation.connectors import ConnectorError
 from .automation.connectors import load as load_connector
@@ -129,6 +129,10 @@ NIK_VERSION = (7, 0, 0)
 BUILTIN_ID = "nik"  # the one pack that is part of Nik
 LOGO_NAMES = ("logo.svg", "logo.png")
 CRLF, LF = bytes((13, 10)), bytes((10,))
+
+
+# The name of the playbook the commands run as (``commands.ADHOC_NAME``), in lower case.
+COMMANDS_NAME = "war room commands"
 
 
 class PackError(ValueError):
@@ -456,7 +460,10 @@ def _without_versions(shape: Any) -> Any:
 
 
 def _playbook(db: OrmSession, name: str) -> Playbook | None:
-    return db.scalars(select(Playbook).where(func.lower(Playbook.name) == name.lower())).first()
+    # What the commands run as (commands.py) is no pack's to write, version or delete.
+    return db.scalars(
+        select(Playbook).where(func.lower(Playbook.name) == name.lower(), Playbook.id != guard.COMMANDS_PLAYBOOK)
+    ).first()
 
 
 def _script(db: OrmSession, name: str) -> Script | None:
@@ -865,6 +872,8 @@ def _conflict(db: OrmSession, pack: PackFile, item: Item, here: Any, coming: Com
             return True
         return current(db, need_kind, need_name, with_items=False) is not None
 
+    if kind == "playbooks" and item.name.strip().lower() == COMMANDS_NAME:
+        return "Nik has a playbook of its own with this name: the one the commands run as"
     if kind == "fields":
         if item.name in registry.SYSTEM_FIELDS:
             return "Nik has a field of its own with this name"
@@ -1122,6 +1131,8 @@ def _apply_playbook(db: OrmSession, source: dict[str, Any], actor: str) -> None:
         value = source.get(key)
         return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else default
 
+    if name.lower() == COMMANDS_NAME:
+        raise PackError("Nik has a playbook of its own with this name: the one the commands run as")
     row = _playbook(db, name)
     if row is None:
         row = Playbook(id=automation_engine.new_id(), name=name, enabled=False, created_at=stamp, created_by=actor)

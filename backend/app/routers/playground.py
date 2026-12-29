@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session as OrmSession
 
 from .. import commands, playground
+from ..automation import guard
 from ..automation import state as automation_state
 from ..core import audit
 from ..core.db import get_db
-from ..core.models import PlaygroundEntry
-from ..core.security import Principal, runner_principal
+from ..core.models import Connection, PlaygroundEntry
+from ..core.security import Principal, admin_principal, runner_principal
 
 router = APIRouter(prefix="/playground", tags=["playground"])
 
@@ -27,6 +29,69 @@ class QueryIn(BaseModel):
     line: str = Field(min_length=2, max_length=commands.LINE_MAX, description="!name argument=value")
     # How long the answer waits for the result, in seconds.
     wait: int = Field(default=60, ge=0, le=110)
+
+
+class GuardIn(BaseModel):
+    """Open (``allow: true``) or close a class of data for the commands. Opening needs the double
+    check: ``acknowledged``, and the name of the class typed as it is written."""
+
+    dataClass: str = Field(alias="class", max_length=40)
+    allow: bool = True
+    acknowledged: bool = False
+    confirmName: str = Field(default="", max_length=120)
+    model_config = ConfigDict(populate_by_name=True)
+
+
+def _some(names: list[str]) -> str:
+    """The first names of a list, for a line of the audit log that must stay whole."""
+    return ", ".join(names[:8]) + (", …" if len(names) > 8 else "") if names else "none"
+
+
+@router.get("/guard")
+def read_guard(_caller: Principal = Depends(runner_principal), db: OrmSession = Depends(get_db)) -> dict:
+    """The classes of data the data guard can let a command send to a connected system, each
+    ``open`` or not: the commands typed in the War Room and the Playground, and the queries.
+    Nothing is open until an admin opens it (``PUT /api/playground/guard``)."""
+    return {"guard": commands.guard_classes(db)}
+
+
+@router.put("/guard")
+def set_guard(body: GuardIn, caller: Principal = Depends(admin_principal), db: OrmSession = Depends(get_db)) -> dict:
+    """Open or close a class of data for the commands typed in the War Room and the Playground,
+    and for the queries (**admin**). A playbook keeps to what was opened for it, not to this.
+    Whole messages, files, samples and TLP:RED data cannot be opened for a command. Opening needs
+    the double check; both are in the audit log, and opening names the systems that will be able
+    to receive the class."""
+    if body.dataClass not in commands.GUARD_CLASSES:
+        raise HTTPException(status_code=400, detail="This class of data cannot be opened for the commands")
+    label = guard.CLASSES[body.dataClass]["label"]
+    is_open = any(item["open"] for item in commands.guard_classes(db) if item["id"] == body.dataClass)
+    if body.allow and not is_open and (not body.acknowledged or body.confirmName != label):
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm by ticking the box and typing the name of the class exactly as it is written",
+        )
+    if commands.set_guard(db, body.dataClass, body.allow, caller.actor):
+        if body.allow:
+            names = list(
+                db.scalars(select(Connection.name).where(Connection.enabled.is_(True)).order_by(Connection.name))
+            )
+            shared = sorted(automation_state.read(db).get("hosts") or [])
+            audit.record(
+                db,
+                caller.actor,
+                "commands.guard.open",
+                f"Commands may send {label.lower()} wherever a command reaches: {len(names)} instances that are on"
+                f" ({_some(names)}), {len(shared)} hosts every playbook may reach ({_some(shared)}),"
+                " and what is turned on or listed later",
+                target=label,
+            )
+        else:
+            audit.record(
+                db, caller.actor, "commands.guard.close", f"Commands may no longer send {label.lower()}", target=label
+            )
+    db.commit()
+    return {"guard": commands.guard_classes(db)}
 
 
 @router.get("")
