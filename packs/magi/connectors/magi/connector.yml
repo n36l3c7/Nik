@@ -1,0 +1,207 @@
+# MAGI, through the routes it has for the playbooks of Nik
+# (/api/v1/integrations/nik).
+#
+# Written from MAGI 0.23's routes (casper/routes/nik.py), its API reference and
+# its own tests. Not run against a real MAGI: see "verified" below.
+#
+# The key is an API key of the service user of the integration in MAGI, with
+# the single scope integrations.nik.sessions. MAGI refuses any other caller.
+#
+# No command says "changes_outside": what these start or stop is MAGI's own
+# session, and MAGI asks a person in MAGI before anything it does changes Nik.
+# So a playbook starts a session without asking anyone. A dry run sends
+# nothing all the same (no command of a connector does) and gives the
+# "sample" of each command.
+#
+# Retries: MAGI knows a start or a question again by playbook_run_id and
+# playbook_step_id and gives back what the first one started
+# ("created": false), so both are safe to send twice. The same two with
+# another body are refused (409 request_conflict). The pair must differ for
+# each turn of a loop.
+#
+# The request models of MAGI refuse a field they do not know. An argument that
+# is left empty is not sent.
+#
+# MAGI writes the TLP level of Nik "amber+strict" as "amber_strict": the
+# outputs give it back with Nik's spelling.
+name: MAGI
+id: magi
+version: 1
+description: Ask MAGI about an incident from a playbook, and read its answer and verdict.
+api_version: "MAGI 0.23 (/api/v1/integrations/nik)"
+verified: false
+configuration:
+  - { name: url, label: MAGI address, type: url, required: true, help: "https://magi.example.com, without a path" }
+  - { name: credentials, label: API key of the MAGI service user (scope integrations.nik.sessions), type: bearer }
+base_url: "{{ config.url }}/api/v1/integrations/nik"
+headers:
+  Accept: application/json
+# Ping also says "enabled" (whether the integration is on in MAGI: off, the
+# other calls answer 409), "user" (the MAGI user of the key) and
+# "nik_account" ({username, state}: whether MAGI found that user's account in
+# Nik: state "exists", "missing", "disabled" or "unknown").
+test:
+  request: { method: GET, path: /ping }
+  expect: { when: { all: [{ left: "{{ response.service }}", op: eq, right: magi }] } }
+commands:
+  - name: start-session
+    description: >-
+      Start a MAGI session about an incident with its first question. Answers at once; read the answer with
+      "wait for answer". The question and what you send with it are text of an incident that leaves Nik.
+    arguments:
+      - { name: incident_id, type: text, required: true, description: "The id of the incident in Nik: {{ trigger.incident.id }}" }
+      - { name: question, type: text, required: true, description: "What to ask MAGI about the incident (20,000 characters at most)" }
+      - { name: playbook_run_id, type: text, required: true, description: "The run of the playbook: {{ run.id }}. With the step id, MAGI knows a retry" }
+      - { name: playbook_step_id, type: text, required: true, description: "A name for this step, unique in the run and different at each turn of a loop" }
+      - { name: autonomy, type: bool, default: true, description: "MAGI goes on by itself, if its integration allows it" }
+      - { name: title, type: text, description: "The name of the incident, for the title of the session (300 characters at most)" }
+      - { name: incident_number, type: text, description: "A number of the incident, if it has one; MAGI reads it from Nik when it can" }
+      - { name: assignee, type: text, description: "A user name of Nik: the MAGI user mapped to it takes part in the session. Used when MAGI cannot read the incident" }
+      - { name: incident_url, type: text, description: "The address of the incident's page, on the Nik MAGI is connected to. Used when MAGI cannot read the incident" }
+      - { name: tlp, type: choice, choices: ["", clear, green, amber, "amber+strict", red], default: "", description: "A TLP for the session. It can only make it stricter than the incident's" }
+      - { name: provider, type: text, description: "A model provider of MAGI, with model; those of the integration when left empty" }
+      - { name: model, type: text, description: "A model of that provider" }
+      - { name: collections, type: list, description: "Ids or names of the MAGI collections to search (50 at most); empty: all the service user may read" }
+      - { name: max_steps, type: number, description: "Fewer steps than MAGI allows: 1 to 500" }
+    request:
+      method: POST
+      path: /sessions
+      json:
+        incident_id: "{{ args.incident_id }}"
+        question: "{{ args.question }}"
+        playbook_run_id: "{{ args.playbook_run_id }}"
+        playbook_step_id: "{{ args.playbook_step_id }}"
+        autonomy: "{{ args.autonomy }}"
+        title: "{{ args.title }}"
+        incident_number: "{{ args.incident_number }}"
+        assignee: "{{ args.assignee }}"
+        incident_url: "{{ args.incident_url }}"
+        # An empty choice is left out: MAGI takes a level it does not know for RED.
+        tlp: "{{ if(args.tlp, args.tlp) }}"
+        provider: "{{ args.provider }}"
+        model: "{{ args.model }}"
+        collections: "{{ args.collections }}"
+        max_steps: "{{ args.max_steps }}"
+    error: &error { message: "{{ first_of(response.detail.message, response.detail[0].msg) }}" }
+    outputs: &started
+      session_id: "{{ response.session_id }}"
+      run_id: "{{ response.run_id }}"
+      session_url: "{{ response.session_url }}"
+      created: "{{ response.created }}"
+      autonomy: "{{ response.autonomy }}"
+    sample:
+      session_id: 0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      run_id: 7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11
+      session_url: https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      created: true
+      autonomy: true
+
+  - name: ask
+    description: Ask another question in a MAGI session a playbook started. Answers at once; read the answer with "wait for answer".
+    arguments:
+      - { name: session_id, type: text, required: true, description: "The session: {{ start.session_id }}" }
+      - { name: question, type: text, required: true, description: "What to ask (20,000 characters at most)" }
+      - { name: playbook_run_id, type: text, required: true, description: "The run of the playbook: {{ run.id }}" }
+      - { name: playbook_step_id, type: text, required: true, description: "A name for this step, unique in the run and different at each turn of a loop" }
+      - { name: max_steps, type: number, description: "Fewer steps than MAGI allows: 1 to 500" }
+    request:
+      method: POST
+      path: "/sessions/{{ args.session_id | urlencode }}/questions"
+      json:
+        question: "{{ args.question }}"
+        playbook_run_id: "{{ args.playbook_run_id }}"
+        playbook_step_id: "{{ args.playbook_step_id }}"
+        max_steps: "{{ args.max_steps }}"
+    error: *error
+    outputs: *started
+    sample:
+      session_id: 0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      run_id: 3e5c7a90-1d2b-4c4f-9e6a-8b0d2f4a6c88
+      session_url: https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      created: true
+      autonomy: true
+
+  - name: wait-for-answer
+    description: >-
+      Wait until MAGI has answered, looking every 15 seconds for an hour at most. While the run is "waiting"
+      a person has to approve or answer in MAGI. Fails when the run failed or was stopped.
+    arguments:
+      - &run_id { name: run_id, type: text, required: true, description: "The run: {{ start.run_id }}" }
+    request:
+      method: GET
+      path: "/runs/{{ args.run_id | urlencode }}"
+    poll:
+      until: { all: [{ left: "{{ response.status }}", op: eq, right: done }] }
+      fail_when: { any: [{ left: "{{ response.status }}", op: in, right: [failed, stopped] }] }
+      every: 15
+      timeout: 3600
+    error: *error
+    outputs: &run
+      status: "{{ response.status }}"
+      answer: "{{ response.answer }}"
+      verdict: "{{ response.verdict }}"
+      verdict_confidence: "{{ response.verdict_confidence }}"
+      severity: "{{ response.severity }}"
+      tlp: "{{ response.tlp | map(amber_strict='amber+strict') }}"
+      steps: "{{ response.steps }}"
+      pending: "{{ response.pending }}"
+      session_url: "{{ response.session_url }}"
+      session_id: "{{ response.session_id }}"
+      withheld: "{{ response.withheld }}"
+      limit_reached: "{{ response.limit_reached }}"
+      error: "{{ response.error }}"
+    sample: &sample
+      status: done
+      answer: "**Sample answer of a dry run.** MAGI was not asked."
+      verdict: true_positive
+      verdict_confidence: 90
+      severity: high
+      tlp: amber
+      steps: 4
+      pending: []
+      session_url: https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      session_id: 0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90
+      withheld: false
+      limit_reached: null
+      error: null
+
+  - name: get-run
+    description: How a MAGI run goes now, without waiting.
+    arguments: [*run_id]
+    request:
+      method: GET
+      path: "/runs/{{ args.run_id | urlencode }}"
+    error: *error
+    outputs: *run
+    sample: *sample
+
+  - name: stop-run
+    description: Stop a MAGI run. One that has ended stays as it is.
+    arguments: [*run_id]
+    request:
+      method: POST
+      path: "/runs/{{ args.run_id | urlencode }}/stop"
+    error: *error
+    outputs: *run
+    sample: *sample
+
+  - name: answer-question
+    description: >-
+      Answer a question MAGI asked. It never approves a change: a person does that in MAGI. Choose with
+      "option"; free "text" reaches the model as untrusted text of a playbook, not as a person's reply.
+    idempotent: false
+    arguments:
+      - *run_id
+      - { name: option, type: number, description: "Which of the choices MAGI offered, from 0" }
+      - { name: text, type: text, description: "A reply in words, instead of or beside the option" }
+      - { name: call_id, type: text, description: "The call_id of the question in \"pending\"; empty: the one question that waits" }
+    request:
+      method: POST
+      path: "/runs/{{ args.run_id | urlencode }}/answer"
+      json:
+        option: "{{ args.option }}"
+        text: "{{ args.text }}"
+        call_id: "{{ args.call_id }}"
+    error: *error
+    outputs: *run
+    sample: *sample

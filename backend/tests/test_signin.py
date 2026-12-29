@@ -1323,8 +1323,14 @@ def test_admins_are_accepted_from_the_listed_networks_only(admin: TestClient, cl
     refused = sign_in(outside, **ADMIN)
     assert refused.status_code == 403 and refused.json()["code"] == "admin_network"
     assert ELSEWHERE in refused.json()["detail"] and "nik_session" not in refused.cookies
-    assert sign_in(browser(ELSEWHERE), "admin", "wrong").json() == {"detail": "Invalid username or password"}
-    assert sign_in(browser(ELSEWHERE), "anna", "wrong").json() == {"detail": "Invalid username or password"}
+    wrong = {
+        "detail": "Invalid username or password",
+        "code": "not_authenticated",
+        "details": None,
+        "message": "Invalid username or password",
+    }
+    assert sign_in(browser(ELSEWHERE), "admin", "wrong").json() == wrong
+    assert sign_in(browser(ELSEWHERE), "anna", "wrong").json() == wrong
     assert sign_in(browser("2001:db8:bb::1"), **ADMIN).json()["code"] == "admin_network"
     # Whoever is not an administrator signs in from anywhere.
     assert sign_in(browser(ELSEWHERE), "anna").status_code == 200
@@ -1350,8 +1356,12 @@ def test_the_networks_are_checked_after_the_second_factor_too(admin: TestClient,
     outside = browser(ELSEWHERE)
     # The password alone says nothing of it, wrong codes neither.
     assert sign_in(outside, **ADMIN).json().get("secondFactor")
+    sentence = "That code is not right, or was used already"
     assert outside.post("/api/auth/login/code", json={"code": "000000"}).json() == {
-        "detail": "That code is not right, or was used already"
+        "detail": sentence,
+        "code": "not_authenticated",
+        "details": None,
+        "message": sentence,
     }
     refused = outside.post("/api/auth/login/code", json={"code": code_now(secret, clock)})
     assert refused.status_code == 403 and refused.json()["code"] == "admin_network"

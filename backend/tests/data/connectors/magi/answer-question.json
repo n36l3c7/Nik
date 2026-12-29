@@ -1,0 +1,58 @@
+{
+  "args": {
+    "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+    "option": 0,
+    "call_id": "a9f3b1d5-2e47-4c08-9a6b-3d5f7e1c0b29"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/integrations/nik/runs/7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11/answer",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        },
+        "json": {
+          "option": 0,
+          "call_id": "a9f3b1d5-2e47-4c08-9a6b-3d5f7e1c0b29"
+        }
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "status": "running",
+          "answer": null,
+          "withheld": false,
+          "tlp": "amber_strict",
+          "verdict": null,
+          "verdict_confidence": null,
+          "severity": null,
+          "steps": 2,
+          "limit_reached": null,
+          "error": null,
+          "pending": [],
+          "started_at": "2026-12-26T10:00:00Z",
+          "completed_at": null
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "status": "running",
+    "answer": null,
+    "verdict": null,
+    "verdict_confidence": null,
+    "severity": null,
+    "steps": 2,
+    "pending": [],
+    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "withheld": false,
+    "limit_reached": null,
+    "error": null,
+    "tlp": "amber+strict"
+  }
+}

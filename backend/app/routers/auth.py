@@ -302,13 +302,16 @@ def _key_caller(caller: Principal) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     return {
         "user": {
-            "id": key.id,
+            # A key is not an account: what stands for it is its name, not the id of a user
+            # (the id of its record is in ``apiKey``).
+            "id": caller.actor,
             "username": caller.actor,
             "roles": caller.roles,
             "permissions": sorted(caller.permissions),
             "createdAt": key.created_at,
             "createdBy": key.created_by,
             "disabled": False,
+            "key": True,
             # A key is not asked for a second factor (core/security.py).
             "secondFactor": False,
             "secondFactorRequired": False,

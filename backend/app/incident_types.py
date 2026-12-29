@@ -102,7 +102,7 @@ SCRIPT_RE = re.compile(r"^[A-Z][A-Za-z0-9]{2,48}$")
 ARGUMENT_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 BUTTON_BACKGROUND, BUTTON_COLOUR = "#21262d", "#e6edf3"
 # What the side panel shows of an incident of any type, and the Summary under it.
-KEY_FIELDS = ("status", "severity", "owner", "ticket", "occurred", "tlp")
+KEY_FIELDS = ("status", "severity", "owner", "ticket", "occurred", "tlp", "verdict", "verdict_confidence")
 MORE_FIELDS = ("host", "username", "os", "category", "labels", "affected_hosts", "affected_users", "details")
 CLOSE_REASONS = ("Resolved", "False positive", "Duplicate", "Not an incident")
 

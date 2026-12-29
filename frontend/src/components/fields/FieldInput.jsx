@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '../ui/index.js'
+import { choiceLabel } from '../../domain/fields.js'
 
 /*
  * The input of one field of the registry, by its type. It holds what
@@ -171,7 +172,7 @@ export default function FieldInput({ id, field, value, onChange, disabled = fals
           {value && !options.includes(value) && <option value={value}>{value}</option>}
           {options.map((choice) => (
             <option key={choice} value={choice}>
-              {choice}
+              {choiceLabel(field, choice)}
             </option>
           ))}
         </select>

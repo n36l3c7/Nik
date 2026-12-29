@@ -89,6 +89,11 @@ def registry_classes() -> dict[str, list[str]]:
         "status": ["verdict"],
         "severity": ["verdict"],
         "tlp": ["verdict"],
+        # ("verdict" below is also the name of a data class: a judgement, nothing sensitive.)
+        "verdict": ["verdict"],
+        "verdict_confidence": ["verdict"],
+        "verdict_note": ["incident_text"],
+        "verdict_source": ["private_value"],
         "created": ["nik_id"],
         "modified": ["nik_id"],
         "closed": ["nik_id"],

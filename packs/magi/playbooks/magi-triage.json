@@ -1,0 +1,394 @@
+{
+  "app": "Nik",
+  "type": "playbook",
+  "version": 1,
+  "playbook": {
+    "name": "MAGI analysis of a serious incident",
+    "description": "A new incident of high or critical severity is analysed by MAGI, and its answer is written on the incident as a note with its TLP and the link to the session, and its verdict and confidence are written on an incident that has no verdict yet. A false positive with a confidence of 80 or more asks whether to close it; a true positive raises the severity when MAGI rates it higher (never lowers it) and opens a task to review the remediation; anything else opens a task to review the analysis. Only the incident's id is sent: MAGI reads the incident itself. Before turning it on: set up the Nik integration in MAGI, add an instance of the MAGI connector (Settings, Connectors); with several, choose it in the two MAGI nodes.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "trigger",
+          "name": "A serious incident",
+          "position": {
+            "x": 60,
+            "y": 40
+          },
+          "config": {
+            "event": "incident.created",
+            "manual": true,
+            "conditions": {
+              "all": [
+                {
+                  "left": "{{ trigger.incident.severity }}",
+                  "op": "in",
+                  "right": [
+                    "high",
+                    "critical"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "analyse",
+          "kind": "action",
+          "name": "Ask MAGI for an analysis",
+          "position": {
+            "x": 60,
+            "y": 170
+          },
+          "config": {
+            "action": "magi.start-session",
+            "args": {
+              "incident_id": "{{ trigger.incident.id }}",
+              "question": "Analyse this incident completely: what happened, scope, verdict, safe remediation.",
+              "autonomy": true,
+              "playbook_run_id": "{{ run.id }}",
+              "playbook_step_id": "analyse"
+            },
+            "connection": "",
+            "on_error": {
+              "mode": "retry",
+              "times": 3
+            }
+          }
+        },
+        {
+          "id": "answer",
+          "kind": "action",
+          "name": "Wait for the answer",
+          "position": {
+            "x": 60,
+            "y": 300
+          },
+          "config": {
+            "action": "magi.wait-for-answer",
+            "args": {
+              "run_id": "{{ analyse.run_id }}"
+            },
+            "connection": "",
+            "on_error": {
+              "mode": "retry",
+              "times": 3
+            }
+          }
+        },
+        {
+          "id": "note",
+          "kind": "action",
+          "name": "Write the answer on the incident",
+          "position": {
+            "x": 60,
+            "y": 430
+          },
+          "config": {
+            "action": "nik.add-note",
+            "args": {
+              "text": "TLP:{{ answer.tlp | upper }}\nAnalysis by MAGI: {{ analyse.session_url }}\nVerdict: {{ answer.verdict | default(\"none\") }} (confidence {{ answer.verdict_confidence | default(\"not given\") }}), severity {{ answer.severity | default(\"not given\") }}\n\n{{ answer.answer | default(\"MAGI withheld the answer: open the session.\") }}"
+            }
+          }
+        },
+        {
+          "id": "unjudged",
+          "kind": "condition",
+          "name": "A verdict, and none on the incident yet?",
+          "position": {
+            "x": 60,
+            "y": 560
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ answer.verdict }}",
+                "op": "exists"
+              },
+              {
+                "left": "{{ incident.verdict }}",
+                "op": "empty"
+              }
+            ]
+          }
+        },
+        {
+          "id": "verdict",
+          "kind": "action",
+          "name": "Write MAGI's verdict",
+          "position": {
+            "x": -260,
+            "y": 690
+          },
+          "config": {
+            "action": "nik.set-incident-field",
+            "args": {
+              "field": "verdict",
+              "value": "{{ answer.verdict }}"
+            }
+          }
+        },
+        {
+          "id": "confidence",
+          "kind": "action",
+          "name": "Write its confidence",
+          "position": {
+            "x": -260,
+            "y": 820
+          },
+          "config": {
+            "action": "nik.set-incident-field",
+            "args": {
+              "field": "verdict_confidence",
+              "value": "{{ answer.verdict_confidence | default(\"\") }}"
+            }
+          }
+        },
+        {
+          "id": "harmless",
+          "kind": "condition",
+          "name": "A false positive, surely enough?",
+          "position": {
+            "x": 60,
+            "y": 950
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ answer.verdict }}",
+                "op": "eq",
+                "right": "false_positive"
+              },
+              {
+                "left": "{{ answer.verdict_confidence }}",
+                "op": "gte",
+                "right": 80
+              }
+            ]
+          }
+        },
+        {
+          "id": "approve",
+          "kind": "approval",
+          "name": "Close as false positive?",
+          "position": {
+            "x": -260,
+            "y": 1080
+          },
+          "config": {
+            "question": "Close as false positive?",
+            "detail": "MAGI's verdict is false positive with confidence {{ answer.verdict_confidence }}. Read its analysis first: {{ analyse.session_url }}"
+          }
+        },
+        {
+          "id": "reason",
+          "kind": "task",
+          "name": "Record why it is closed",
+          "position": {
+            "x": -260,
+            "y": 1210
+          },
+          "config": {
+            "title": "Set the close reason: False positive",
+            "instructions": "The incident is closed when this task is done.",
+            "assignee": {
+              "owner": true
+            },
+            "fields": [
+              "close_reason"
+            ]
+          }
+        },
+        {
+          "id": "close",
+          "kind": "action",
+          "name": "Close the incident",
+          "position": {
+            "x": -260,
+            "y": 1340
+          },
+          "config": {
+            "action": "nik.set-status",
+            "args": {
+              "status": "closed"
+            }
+          }
+        },
+        {
+          "id": "real",
+          "kind": "condition",
+          "name": "A true positive?",
+          "position": {
+            "x": 380,
+            "y": 1080
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ answer.verdict }}",
+                "op": "eq",
+                "right": "true_positive"
+              }
+            ]
+          }
+        },
+        {
+          "id": "higher",
+          "kind": "condition",
+          "name": "Does MAGI rate it higher?",
+          "position": {
+            "x": 380,
+            "y": 1210
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ answer.severity | default(\"\") | map(low=1, medium=2, high=3, critical=4, else=0) }}",
+                "op": "gt",
+                "right": "{{ incident.severity | default(\"\") | map(low=1, medium=2, high=3, critical=4, else=0) }}"
+              }
+            ]
+          }
+        },
+        {
+          "id": "raise",
+          "kind": "action",
+          "name": "Raise the severity",
+          "position": {
+            "x": 620,
+            "y": 1340
+          },
+          "config": {
+            "action": "nik.set-incident-field",
+            "args": {
+              "field": "severity",
+              "value": "{{ answer.severity }}"
+            }
+          }
+        },
+        {
+          "id": "remediate",
+          "kind": "task",
+          "name": "Review the remediation",
+          "position": {
+            "x": 380,
+            "y": 1470
+          },
+          "config": {
+            "title": "Review the remediation MAGI proposes",
+            "instructions": "MAGI rates this incident a true positive. Read the analysis in the note or in the session, and decide what to do: {{ analyse.session_url }}",
+            "assignee": {
+              "owner": true
+            }
+          }
+        },
+        {
+          "id": "review",
+          "kind": "task",
+          "name": "Review the analysis",
+          "position": {
+            "x": 60,
+            "y": 1210
+          },
+          "config": {
+            "title": "Review MAGI's analysis",
+            "instructions": "MAGI gave no verdict clear enough to act on, or no answer. Open the session: {{ analyse.session_url }}",
+            "assignee": {
+              "owner": true
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "analyse"
+        },
+        {
+          "from": "analyse",
+          "to": "answer"
+        },
+        {
+          "from": "answer",
+          "to": "note"
+        },
+        {
+          "from": "note",
+          "to": "unjudged"
+        },
+        {
+          "from": "unjudged",
+          "port": "yes",
+          "to": "verdict"
+        },
+        {
+          "from": "unjudged",
+          "port": "no",
+          "to": "harmless"
+        },
+        {
+          "from": "verdict",
+          "to": "confidence"
+        },
+        {
+          "from": "confidence",
+          "to": "harmless"
+        },
+        {
+          "from": "answer",
+          "port": "error",
+          "to": "review"
+        },
+        {
+          "from": "harmless",
+          "port": "yes",
+          "to": "approve"
+        },
+        {
+          "from": "harmless",
+          "port": "no",
+          "to": "real"
+        },
+        {
+          "from": "approve",
+          "port": "approved",
+          "to": "reason"
+        },
+        {
+          "from": "reason",
+          "port": "done",
+          "to": "close"
+        },
+        {
+          "from": "real",
+          "port": "yes",
+          "to": "higher"
+        },
+        {
+          "from": "real",
+          "port": "no",
+          "to": "review"
+        },
+        {
+          "from": "higher",
+          "port": "yes",
+          "to": "raise"
+        },
+        {
+          "from": "higher",
+          "port": "no",
+          "to": "remediate"
+        },
+        {
+          "from": "raise",
+          "to": "remediate"
+        }
+      ],
+      "inputs": []
+    },
+    "maxRunsPerHour": 30,
+    "onePerObject": true,
+    "maxSeconds": 604800,
+    "approvalDefault": true
+  }
+}

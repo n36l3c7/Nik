@@ -66,6 +66,11 @@ UNCLASSIFIED = "unclassified"  # the id of the type every incident has until it 
 SEVERITIES = ("low", "medium", "high", "critical")
 STATUSES = ("open", "in_progress", "closed")
 TLP = ("clear", "green", "amber", "amber+strict", "red")
+VERDICTS = ("false_positive", "true_positive", "undetermined")
+# The system numbers that are a whole number within bounds: name → (lowest, highest).
+RANGES = {"verdict_confidence": (0, 100)}
+# What, once written, says who gave the verdict (``verdict_source``).
+VERDICT_FIELDS = ("verdict", "verdict_confidence")
 
 
 class FieldError(ValueError):
@@ -122,6 +127,11 @@ SYSTEM_FIELDS: dict[str, System] = {
     "due": _s("Due", "date", "json"),
     "tlp": _s("TLP", "choice", "json", options=TLP),
     "category": _s("Category", "text", "json"),
+    "verdict": _s("Verdict", "choice", "json", options=VERDICTS, description="What an analyst found it to be."),
+    "verdict_confidence": _s("Verdict confidence", "number", "json", description="From 0 to 100."),
+    "verdict_note": _s("Verdict note", "long_text", "json", description="Why the verdict is this one."),
+    # Written by ``update()`` itself, with the verdict: nobody sets it.
+    "verdict_source": _s("Verdict given by", "text", "json", False, description="Who gave the verdict."),
     "affected_hosts": _s("Affected hosts", "tags", "json"),
     "affected_users": _s("Affected users", "tags", "json"),
     "related_incidents": _s("Related incidents", "tags", "json"),
@@ -418,6 +428,17 @@ def coerce(db: OrmSession, name: str, kind: str, options: dict[str, Any], value:
     raise FieldError(f"{name} has a type Nik does not know", name)
 
 
+def in_range(name: str, label: str, value: Any) -> Any:
+    """A number of ``RANGES`` as it is stored, a whole one within its bounds; any other value as it is."""
+    bounds = RANGES.get(name)
+    if bounds is None or value is None:
+        return value
+    low, high = bounds
+    if value != int(value) or not low <= value <= high:
+        raise FieldError(f"{label} is a whole number from {low} to {high}", name)
+    return int(value)
+
+
 def type_of(db: OrmSession, incident: Incident) -> IncidentType | None:
     return db.get(IncidentType, incident.type_id) if incident.type_id else None
 
@@ -508,6 +529,7 @@ def update(
                 changed.append(name)
             continue
         value = coerce(db, field.label or name, field.type, field.options or {}, raw)
+        value = in_range(name, field.label or name, value)
         if name == "labels" and value is not None:
             # The tags: what is added is held to the rules of a tag, what was there is kept.
             from . import incident_tags
@@ -533,6 +555,15 @@ def update(
         changed.append(name)
     if not changed:
         return []
+    if set(VERDICT_FIELDS) & set(changed):
+        # Whoever wrote the verdict or its confidence is who gave it; with neither left, nobody did.
+        given = actor if any(stored.get(name) is not None for name in VERDICT_FIELDS) else None
+        if given != stored.get("verdict_source"):
+            if given is None:
+                stored.pop("verdict_source", None)
+            else:
+                stored["verdict_source"] = given
+            changed.append("verdict_source")
     now = now_iso()
     doc["updatedAt"] = now
     incident.doc = doc
@@ -648,6 +679,34 @@ def stored_fields(incident: Incident) -> dict[str, Any]:
         if value:
             shown[name] = value
     return shown
+
+
+# What an incident that states no TLP is taken to have, as the report does.
+DEFAULT_TLP = "amber"
+
+
+def tlp_of(incident: Any) -> str:
+    """The TLP of an incident, always one of ``TLP``: the field when it holds a level, AMBER when
+    it is empty or holds anything else."""
+    return tlp_of_fields(getattr(incident, "fields", None))
+
+
+def tlp_of_fields(fields: Any) -> str:
+    """The same, from the fields of an incident as they are stored."""
+    value = fields.get("tlp") if isinstance(fields, dict) else None
+    return value if value in TLP else DEFAULT_TLP
+
+
+def verdict_of(incident: Any, names: tuple = (*VERDICT_FIELDS, "verdict_note", "verdict_source")) -> dict[str, Any]:
+    """The verdict of an incident as the API states it: each part, None when nobody gave it."""
+    fields = getattr(incident, "fields", None)
+    held = fields if isinstance(fields, dict) else {}
+    return {name: held.get(name) for name in names}
+
+
+def web_url(incident: Any) -> str:
+    """The address of the page of an incident, from the address of the server."""
+    return f"/incident/{incident.id}"
 
 
 _DOC_KEYS = frozenset(name for name, spec in SYSTEM_FIELDS.items() if spec.where.startswith("doc:"))

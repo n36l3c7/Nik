@@ -38,6 +38,7 @@ NAMES = {
     "storage-low-notice": "Disk almost full notice",
     "mail-attachments": "Analyse the attachments of an e-mail",
     "browser-histories": "Browser histories of an endpoint",
+    "magi-triage": "MAGI analysis of a serious incident",
 }
 
 
@@ -89,7 +90,7 @@ def dry(admin: TestClient, playbook_id: str, **body) -> dict:
 # --------------------------------------------------------------------------- #
 # Shipping                                                                    #
 # --------------------------------------------------------------------------- #
-def test_seven_playbooks_ship_and_each_file_is_a_playbook_as_export_writes_it():
+def test_eight_playbooks_ship_and_each_file_is_a_playbook_as_export_writes_it():
     assert {key: source["name"] for key, source in FILES.items()} == NAMES
     for path in sorted([*shipped.SEED_DIR.glob("*.json"), *vendor.REPO_PACKS.glob("*/playbooks/*.json")]):
         doc = json.loads(path.read_text(encoding="utf-8"))
@@ -112,7 +113,7 @@ def test_seven_playbooks_ship_and_each_file_is_a_playbook_as_export_writes_it():
 
 
 def test_they_are_added_once_and_off_and_are_the_teams_from_then_on(admin: TestClient, library):
-    # Four are part of Nik; three come with the pack of the product they are about.
+    # Four are part of Nik; four come with the pack of the product they are about.
     assert library == 4 + len(vendor.folders())
     listed = by_name(admin)
     assert set(NAMES.values()) <= set(listed)
@@ -130,6 +131,7 @@ def test_they_are_added_once_and_off_and_are_the_teams_from_then_on(admin: TestC
         "Analyse the attachments of an e-mail",
         "Incident to ticketing",
         "Browser histories of an endpoint",
+        "MAGI analysis of a serious incident",
     }
     row = listed["Malicious indicator to a block list"]
     assert row["version"] is None and row["hasDraft"] is True

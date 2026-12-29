@@ -161,6 +161,7 @@ function ResetFactorDialog({ user, onClose, onDone }) {
 function EditAccountDialog({ user, isSelf, onClose, onSaved }) {
   const { updateUser } = useAuth()
   const [username, setUsername] = useState(user.username)
+  const [magiUsername, setMagiUsername] = useState(user.magi_username ?? '')
   const [roles, setRoles] = useState(() => rolesOf(user))
   const [password, setPassword] = useState('')
   const [disabled, setDisabled] = useState(Boolean(user.disabled))
@@ -169,6 +170,8 @@ function EditAccountDialog({ user, isSelf, onClose, onSaved }) {
 
   const changes = {}
   if (username.trim() !== user.username) changes.username = username.trim()
+  // An empty text takes it away.
+  if (magiUsername.trim() !== (user.magi_username ?? '')) changes.magiUsername = magiUsername.trim()
   if (!sameRoles(roles, rolesOf(user))) changes.roles = roles
   if (password) changes.password = password
   if (disabled !== Boolean(user.disabled)) changes.disabled = disabled
@@ -224,6 +227,21 @@ function EditAccountDialog({ user, isSelf, onClose, onSaved }) {
             The incidents assigned to the account follow the new name. Notes, flags and audit entries already written
             keep the old one.
           </p>
+        </div>
+
+        <div>
+          <label htmlFor="edit-magi-username" className={LABEL_CLASS}>
+            Username in MAGI
+          </label>
+          <input
+            id="edit-magi-username"
+            type="text"
+            value={magiUsername}
+            onChange={(event) => setMagiUsername(event.target.value)}
+            autoComplete="off"
+            className={INPUT_CLASS}
+          />
+          <p className="mt-1 text-xs text-fg-muted">Only when it differs from the username here.</p>
         </div>
 
         <RolePicker

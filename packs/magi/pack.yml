@@ -1,0 +1,12 @@
+id: magi
+name: MAGI
+vendor: MAGI
+category: AI analysis
+tags: [ai, investigation]
+version: 1.0.0
+description: >-
+  Ask MAGI about an incident from a playbook: start a session, wait for its answer and
+  verdict, ask again, stop it or answer its question. With a playbook that has a serious new
+  incident analysed and writes the answer on it.
+author: Nik
+nik: ">=7.0"

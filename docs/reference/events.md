@@ -39,7 +39,7 @@ Fields: `incident.…`.
 | Field | Holds |
 | --- | --- |
 | `incident.…` | The incident after the change |
-| `changed` | The names of the fields that changed, sorted |
+| `changed` | The names of the fields that changed, sorted: `verdict`, `verdict_confidence`, `verdict_note` and `verdict_source` among them |
 
 ### sla.breached
 

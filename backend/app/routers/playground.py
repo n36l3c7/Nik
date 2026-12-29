@@ -48,7 +48,7 @@ def _some(names: list[str]) -> str:
 
 
 @router.get("/guard")
-def read_guard(_caller: Principal = Depends(runner_principal), db: OrmSession = Depends(get_db)) -> dict:
+def read_command_guard(_caller: Principal = Depends(runner_principal), db: OrmSession = Depends(get_db)) -> dict:
     """The classes of data the data guard can let a command send to a connected system, each
     ``open`` or not: the commands typed in the War Room and the Playground, and the queries.
     Nothing is open until an admin opens it (``PUT /api/playground/guard``)."""
@@ -56,7 +56,9 @@ def read_guard(_caller: Principal = Depends(runner_principal), db: OrmSession = 
 
 
 @router.put("/guard")
-def set_guard(body: GuardIn, caller: Principal = Depends(admin_principal), db: OrmSession = Depends(get_db)) -> dict:
+def set_command_guard(
+    body: GuardIn, caller: Principal = Depends(admin_principal), db: OrmSession = Depends(get_db)
+) -> dict:
     """Open or close a class of data for the commands typed in the War Room and the Playground,
     and for the queries (**admin**). A playbook keeps to what was opened for it, not to this.
     Whole messages, files, samples and TLP:RED data cannot be opened for a command. Opening needs

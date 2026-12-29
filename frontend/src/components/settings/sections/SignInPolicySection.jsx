@@ -152,7 +152,9 @@ export default function SignInPolicySection() {
       return true
     } catch (failure) {
       setSaving(false)
-      if (failure.status === 409 && failure.code) setAsking({ code: failure.code, message: failure.message })
+      // A question the server asks before it saves has a code of its own; "conflict" is any other 409.
+      if (failure.status === 409 && failure.code && failure.code !== 'conflict')
+        setAsking({ code: failure.code, message: failure.message })
       else setError(failure.message)
       return false
     }

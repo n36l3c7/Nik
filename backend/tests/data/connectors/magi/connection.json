@@ -1,0 +1,8 @@
+{
+  "config": {
+    "url": "https://magi.example.com"
+  },
+  "secrets": {
+    "token": "magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+  }
+}

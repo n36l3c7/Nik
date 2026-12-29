@@ -53,7 +53,8 @@ def record(
     """Add an audit entry to the session (the caller commits). The entry gets its place in
     the chain when the transaction commits (``app/auditlog/chain.py``). A change a bulk job makes
     says so at the end of its details (``core/origin.py``)."""
-    mark = origin.bulk_mark()
+    # A change a bulk job makes, or one asked through MAGI, says so at the end of its details.
+    mark = origin.bulk_mark() + origin.magi_mark()
     if mark:
         details = details[: MAX_DETAILS - len(mark)] + mark
     doc = (incident.doc if incident is not None else {}) or {}

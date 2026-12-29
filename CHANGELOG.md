@@ -9,6 +9,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The API can be driven as tools, by MAGI or by any system that acts for a
+  language model.** `/api/openapi.json` now says of every operation whether
+  it reads or writes, the permission it asks for, whether it reaches other
+  systems, whether it cannot be undone, and whether Nik suggests it may run
+  without a person's approval (`x-nik-tool`). Sign-in, keys, users,
+  credentials, backups, settings and webhooks say they must never be tools.
+  It is information for the caller: what a key may do is still decided by
+  its roles alone.
+- **Every screen can be read as one document for a language model.**
+  `GET /api/model-view` lists the views and `GET /api/model-view/{kind}[/{id}]`
+  gives one: Markdown, the exact values, links to the views beside it, the
+  strictest TLP of what it holds and an ETag, in pages. Text that came from
+  outside (a subject, a command line, a note) is fenced so that a model
+  takes it for data. A view is built from the routes its screen reads, with
+  the caller's own permissions. Credentials, keys, accounts, sign-in,
+  storage and backups have no view. See *Reference › Views for a language
+  model*.
+- **The global search states a TLP**: of each incident it finds and, as the
+  strictest of them, of the whole answer.
+- **One error body.** Every answer that is not a 2xx has `code`, `message`
+  and `details`. `detail` is still there for clients written before.
+- **`Idempotency-Key` on every `POST`.** A request sent again with the same
+  key by the same caller is done once and gets the first answer back; with
+  another body it is refused, and it never runs beside the first.
+- **An incident always states its TLP and its address.** `tlp` is the field
+  TLP when it is set and `amber` otherwise, on the incident and on the rows
+  of the list, and it can be written like any key of the incident.
+  `web_url` is the page of the incident.
+- **An API key can ask whose key it is.** `GET /api/auth/me` answered a
+  signed-in person only, and 401 to a key. It now answers a key too: `user`
+  is the key itself (`id` and `username` are `api:<label>`, the name the
+  audit log gives it, `key` is true, with its `roles` and `permissions`),
+  `apiKey` is its record, never the secret, and there is no `session`. An
+  integration checks the key it was given this way, and reads what the key
+  may do. A person is answered as before.
+- **A change asked through MAGI says so in the audit log.** The headers
+  `X-MAGI-Session`, `X-MAGI-Run`, `X-MAGI-On-Behalf-Of` and
+  `X-MAGI-Approved-By` of a call made with an API key are written at the end
+  of the audit entry of what the call changes. They are never believed: the
+  key decides what the call may do.
+
+- **An incident has a verdict.** `verdict` (false positive, true positive,
+  undetermined), `verdict_confidence` (0 to 100) and `verdict_note` are
+  fields of every incident: in the facts of its page, in the API at the top
+  level of the incident, in `incident.updated` and in playbooks
+  (`{{ incident.verdict }}`, **Set a field of the incident**).
+  `verdict_source` says who gave it and is set by the server. A side panel a
+  team arranged itself is left as it is: add the fields in the type. A field
+  an installation had already named `verdict`, `verdict_confidence`,
+  `verdict_note` or `verdict_source` is now this one: its values stay, its
+  type and choices are the system's.
+- **`GET /api/users/lookup`** tells a key with `read` whether one account
+  exists, by `username` or `magi_username`, without listing the others.
+- **An account can carry its username in MAGI**, when it differs
+  (**Accounts**, `magiUsername`).
+
+- **The MAGI pack.** A connector for [MAGI](https://github.com/n36l3c7/MAGI)
+  with the blocks **start-session**, **ask**, **wait-for-answer**,
+  **get-run**, **stop-run** and **answer-question**, and the playbook
+  *MAGI triage*: a new incident of high or critical severity is analysed by
+  MAGI, the answer becomes a note with its TLP, the verdict is written on
+  the incident, and a false positive of high confidence is proposed for
+  closing through an approval. Written from MAGI 0.23 and not yet run
+  against one. See the new guide page **MAGI**.
+
 - **The systems Nik is connected to can be asked without changing
   anything.** `GET /api/playground/queries` lists the read commands of
   the connectors that have an instance switched on (and the reputation
@@ -42,14 +107,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is now asked about it first, as for an address, a domain, a URL and a
   hash, and no setting loosens it.
 
-- **An API key can ask who it is.** `GET /api/auth/me` answered a signed-in
-  person only, and 401 to a key. It now answers a key too: `user` describes
-  the key as an account (`username` is `api:<label>`, the name the audit log
-  gives it, with its `roles` and `permissions`), `apiKey` is its record and
-  there is no `session`. An integration checks the key it was given this
-  way, and reads what the key may do. A person is answered as before.
-
 ### Changed
+
+- **The names of the operations in the OpenAPI document are stable and
+  short** (`create_incident` instead of `create_incident_api_incidents_post`).
+  A client generated from the document gets new method names when it is
+  generated again; the addresses, the requests and the answers are the same.
+- The key of an `Idempotency-Key` is of its caller and of its address: two
+  callers that send the same key no longer get each other's answer.
 
 - **A colleague's e-mail address is an e-mail address.** With the
   organisation's own domains set, `anna@corp.example` was held twice, as

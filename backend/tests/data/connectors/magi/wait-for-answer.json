@@ -1,0 +1,126 @@
+{
+  "args": {
+    "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/integrations/nik/runs/7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        }
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "status": "running",
+          "answer": null,
+          "withheld": false,
+          "tlp": "amber_strict",
+          "verdict": null,
+          "verdict_confidence": null,
+          "severity": null,
+          "steps": 1,
+          "limit_reached": null,
+          "error": null,
+          "pending": [],
+          "started_at": "2026-12-26T10:00:00Z",
+          "completed_at": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/integrations/nik/runs/7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        }
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "status": "waiting",
+          "answer": null,
+          "withheld": false,
+          "tlp": "amber_strict",
+          "verdict": null,
+          "verdict_confidence": null,
+          "severity": null,
+          "steps": 2,
+          "limit_reached": null,
+          "error": null,
+          "pending": [
+            {
+              "call_id": "a9f3b1d5-2e47-4c08-9a6b-3d5f7e1c0b29",
+              "kind": "answer",
+              "title": "Ask a question",
+              "question": {
+                "question": "Is 203.0.113.7 one of your VPN exits?",
+                "options": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              "expires_at": "2026-12-27T10:00:00Z"
+            }
+          ],
+          "started_at": "2026-12-26T10:00:00Z",
+          "completed_at": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/integrations/nik/runs/7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+        "headers": {
+          "Authorization": "Bearer magi_8c1f0a3b5d7e_Zk3pQ9vR2tY6uX1aB4cD7eF0gH5jL8mN"
+        }
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
+          "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "status": "done",
+          "answer": "## Summary\n\nThe logon from **203.0.113.7** used a stolen password.\n\n- Reset the password of `mrossi`\n- Block the address",
+          "withheld": false,
+          "tlp": "amber_strict",
+          "verdict": "true_positive",
+          "verdict_confidence": 90,
+          "severity": "high",
+          "steps": 3,
+          "limit_reached": null,
+          "error": null,
+          "pending": [],
+          "started_at": "2026-12-26T10:00:00Z",
+          "completed_at": "2026-12-26T10:02:00Z"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "status": "done",
+    "answer": "## Summary\n\nThe logon from **203.0.113.7** used a stolen password.\n\n- Reset the password of `mrossi`\n- Block the address",
+    "verdict": "true_positive",
+    "verdict_confidence": 90,
+    "severity": "high",
+    "steps": 3,
+    "pending": [],
+    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "withheld": false,
+    "limit_reached": null,
+    "error": null,
+    "tlp": "amber+strict"
+  }
+}

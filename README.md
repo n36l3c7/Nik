@@ -32,7 +32,7 @@
 - **Sigma detection**: run on every record as a file is read; your own rules, with a test on an incident, and the public SigmaHQ rules as two packs you build from your own checkout and install.
 - **Indicators** found by themselves in what comes in, checked against threat intelligence, exported as CSV, STIX 2.1 or MISP.
 - **Playbooks** drawn on a canvas, with approvals and Python scripts in a sandbox.
-- **Connectors** for Jira, ServiceNow, SentinelOne, mailboxes and more, mirrored both ways, or your own written in YAML.
+- **Connectors** for Jira, ServiceNow, SentinelOne, mailboxes and more, mirrored both ways, for MAGI, or your own written in YAML.
 - **Bulk actions** on thousands of incidents, artifacts or indicators at once.
 - **Safe by default**: two-factor sign-in, an encrypted store, a signed audit log, backups that test themselves.
 
