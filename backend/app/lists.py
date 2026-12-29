@@ -717,6 +717,14 @@ def point(db: OrmSession, setting: str, name: str) -> None:
     wanted = BUILTIN[BY_SETTING[setting]]["kind"]
     if row is None or row.kind != wanted:
         raise ListError(f"Choose a list of kind {wanted} that exists")
+    # The document is written whole, and others write it too (the settings, what the look-ups may
+    # send): under the lock of its row, read fresh, none loses the other's change.
+    db.get(
+        Setting,
+        AUTOMATION_SETTINGS_ID if setting.startswith("state.") else SETTINGS_ID,
+        with_for_update=True,
+        populate_existing=True,
+    )
     target, holder, key = _settings_doc(db, setting)
     if target is None:
         target = Setting(id=AUTOMATION_SETTINGS_ID if setting.startswith("state.") else SETTINGS_ID, doc={})

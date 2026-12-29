@@ -174,6 +174,38 @@ def test_a_key_takes_roles_like_an_account(admin: TestClient):
         assert admin.post("/api/keys", json={"label": "bad", "roles": bad}).status_code == 400
 
 
+def test_a_key_reads_what_it_is_and_what_it_may_do(admin: TestClient):
+    """``GET /api/auth/me`` answers a key as it answers a person: the same place for the
+    roles and the permissions, the key named as the audit log names it, and no session."""
+    made = admin.post("/api/keys", json={"label": "magi", "roles": ["analyst"]})
+    assert made.status_code == 201
+    record = made.json()["apiKey"]
+    caller = TestClient(fastapi_app)
+    res = caller.get("/api/auth/me", headers={"X-API-Key": made.json()["key"]})
+    assert res.status_code == 200, res.text
+    answer = res.json()
+    assert answer["user"]["username"] == "api:magi"
+    assert answer["user"]["id"] == "api:magi" and answer["user"]["key"] is True
+    assert answer["apiKey"]["id"] == record["id"]
+    assert answer["user"]["roles"] == ["analyst"]
+    assert answer["user"]["permissions"] == sorted(ROLE_PERMISSIONS["analyst"])
+    assert answer["user"]["secondFactor"] is False and answer["user"]["disabled"] is False
+    assert answer["apiKey"]["label"] == "magi" and answer["apiKey"]["prefix"] == record["prefix"]
+    assert "session" not in answer
+    # Nothing of the secret, and nothing of a person, is in the answer.
+    assert made.json()["key"] not in res.text and "nik_session" not in res.headers.get("set-cookie", "")
+    # A person is answered as before: no key in the answer, a session in it.
+    person = admin.get("/api/auth/me").json()
+    assert "apiKey" not in person and "session" in person
+
+    # A key that is wrong or revoked is nobody, here as everywhere.
+    assert caller.get("/api/auth/me", headers={"X-API-Key": "nik_" + "0" * 43}).status_code == 401
+    assert admin.delete(f"/api/keys/{record['id']}").status_code in (200, 204)
+    assert caller.get("/api/auth/me", headers={"X-API-Key": made.json()["key"]}).status_code == 401
+    # A wrong key is not rescued by a good session sent with it.
+    assert admin.get("/api/auth/me", headers={"X-API-Key": "nik_" + "0" * 43}).status_code == 401
+
+
 def test_a_key_request_of_an_older_client_is_refused_with_what_to_send(admin: TestClient):
     assert admin.post("/api/keys", json={"label": "k"}).json()["apiKey"]["roles"] == ["analyst"]
     # A key asked for with the read scope alone must not come out as one that writes.

@@ -1042,7 +1042,9 @@ def reputation(call: Call) -> Result:
     # Two rules, each asked once for all the sources: what a look-up never sends, which no playbook
     # loosens, then the data guard of this playbook.
     looked_up = kind in service.LOOKUP_TYPES
-    why = service.blocked(call.db, kind, value, Allowlist(shared.get("iocAllowlist") or [])) if looked_up else None
+    # An e-mail address is not a type the look-ups keep, and the rule is asked about it all the same.
+    rule = service.blocked if looked_up else service.never_sent
+    why = rule(call.db, kind, value, Allowlist(shared.get("iocAllowlist") or []))
     if not why and not call.dry_run:
         try:
             said, _decided = outbound.guarded(call, {"value": value})

@@ -76,7 +76,7 @@ from ..core.clock import iso
 from ..core.ids import new_id
 from ..core.models import Approval, Incident, Playbook, PlaybookVersion, Run, RunStep, Task
 from ..core.permissions import SYSTEM_USER
-from . import actions, graph
+from . import actions, graph, guard
 from . import expressions as ex
 
 logger = logging.getLogger("nik.automation")
@@ -949,7 +949,9 @@ def _perform(
     if kind == "playbook":
         if waiting.get("kind") == "run":
             return Outcome(wait=waiting)  # the child tells when it ends
-        called = db.scalars(select(Playbook).where(Playbook.name == str(config.get("playbook")))).first()
+        called = db.scalars(
+            select(Playbook).where(Playbook.name == str(config.get("playbook")), Playbook.id != guard.COMMANDS_PLAYBOOK)
+        ).first()
         if called is None or not called.current_version:
             raise StepFailed("The playbook to run does not exist, or has no saved version", retry=False)
         if run.depth + 1 > graph.CALL_DEPTH:

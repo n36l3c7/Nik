@@ -10,7 +10,10 @@ an e-mail) has **classes**. They come from two places:
    is an e-mail address, whatever was done to it.
 2. **What it looks like**, as a second net: the final payload is scanned for
    e-mail addresses, private addresses, names under the organisation's own
-   domains and allowlisted indicators. The scan can only add classes.
+   domains and allowlisted indicators. The scan can only add classes. An
+   e-mail address right under one of the organisation's own domains is an
+   address and not an internal name too: a colleague's address needs e-mail
+   addresses opened, not internal names as well.
 
 Some classes always leave (a hash, a public indicator, a verdict, an id of
 Nik). Every other is **held** unless an admin opened it for the playbook,
@@ -108,6 +111,11 @@ CLASSES: dict[str, dict[str, Any]] = {
     },
 }
 SENSITIVE = frozenset(name for name, meta in CLASSES.items() if meta["sensitive"])
+# The playbook the commands typed in the War Room and the Playground run as (commands.py), and
+# what a held command says: its classes are opened in Settings, not on a playbook's screen.
+COMMANDS_PLAYBOOK = "adhoc"
+COMMANDS_MAY_NOT = "A command may not send them: an admin can open them in Settings, Automation, Network and data"
+COMMANDS_NEVER = "A command may not send them: whole messages, files, samples and TLP:RED data are a playbook's to send"
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}")
 _IPV4 = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.])")
@@ -146,14 +154,18 @@ class Decision:
     def allowed(self) -> bool:
         return not self.held
 
-    def sentence(self) -> str:
-        """What was held back, for the step: fixed words, no value."""
+    def sentence(self, commands: bool = False) -> str:
+        """What was held back, for the step: fixed words, no value. ``commands``: it was a
+        command typed in the War Room or the Playground, which no playbook's screen opens."""
         order = list(CLASSES)
         parts = []
         for name in sorted(self.held, key=lambda held: (order.index(held) if held in order else len(order), held)):
             label = CLASSES.get(name, {}).get("label", name).lower()
             count = self.counts.get(name)
             parts.append(f"{count} × {label}" if count else label)
+        if commands:
+            tail = COMMANDS_NEVER if self.held & SENSITIVE else COMMANDS_MAY_NOT
+            return "Held back: " + ", ".join(parts) + ". " + tail
         return "Held back: " + ", ".join(parts) + ". This playbook may not send them: an admin can open them for it"
 
     def as_dict(self) -> dict:
@@ -175,6 +187,48 @@ def _strings(value: Any, budget: list[int]):
             yield from _strings(item, budget)
 
 
+# How far back the scan reads to see what an address is glued to: a link, or plain words.
+_GLUE = 256
+_LINK = ("//", "\\\\", "%2f", "%5c")
+_PLAIN_BEFORE = frozenset(" \t\r\n<>()[]{}\"',;=")
+
+
+def _without_addresses(text: str, emails: list[re.Match], context: Context) -> str:
+    """The text without the domain of the e-mail addresses of the organisation's own domains, for
+    the names that are read next. ``anna@corp.example`` is an e-mail address, which has a class
+    already: its domain is part of the address and not an internal name too, or looking a
+    colleague up would need internal names opened as well.
+
+    Only ``@`` and the domain are taken out, never what stands before: a private address or a name
+    of ours written there is still read. And only where the address stands as an address does:
+
+    - right under a domain of ours (``svc@srv01.corp.example`` names a host);
+    - after a blank, a quote, a bracket, ``,`` ``;`` ``=`` or ``mailto:``, or first in the text;
+    - not glued to a link (``https://user@corp.example`` and the like, where it is who signs in to
+      a host), whatever the link has before it;
+    - not followed by ``:`` or ``/``, which make it a host with a port or a path.
+
+    ``ssh svc@corp.example`` cannot be told from an address and is read as one."""
+    parts, at = [], 0
+    for match in emails:
+        local, domain = match.group(0).rsplit("@", 1)
+        if domain.lower().rstrip(".") not in context.internal_domains:
+            continue
+        if text[match.end() : match.end() + 1] in (":", "/"):
+            continue
+        start = match.start()
+        glued = text[max(0, start - _GLUE) : start]
+        word = glued.split()[-1] if glued and not glued[-1].isspace() else ""
+        if len(word) >= _GLUE or any(mark in word.lower() for mark in _LINK):
+            continue  # a link, or so long a run that where it began is not known
+        if word and word[-1] not in _PLAIN_BEFORE and not word.lower().endswith("mailto:"):
+            continue
+        cut = start + len(local)
+        parts += [text[at:cut], " "]
+        at = match.end()
+    return "".join(parts) + text[at:]
+
+
 def scan(payload: Any, context: Context) -> dict[str, int]:
     """The classes the content of a payload shows, with how many values of each."""
     found: dict[str, int] = {}
@@ -183,9 +237,10 @@ def scan(payload: Any, context: Context) -> dict[str, int]:
         found[name] = found.get(name, 0) + count
 
     for text in _strings(payload, [SCAN_LIMIT]):
-        emails = _EMAIL.findall(text)
+        emails = list(_EMAIL.finditer(text))
         if emails:
             add("email_address", len(emails))
+            text = _without_addresses(text, emails, context)
         for match in _IPV4.findall(text):
             try:
                 address = ipaddress.ip_address(match)

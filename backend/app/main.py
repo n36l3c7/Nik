@@ -130,7 +130,8 @@ log; `admin` does everything, and alone manages accounts, keys, storage,
 backups and the settings that decide what leaves the server. `playbooks`,
 `connectors` and `dashboards` belong to features of later 4.x releases. A
 read-only key is a key with the role `viewer`. Keys may carry an expiry.
-`GET /api/auth/me` answers with the roles and the permissions they grant.
+`GET /api/auth/me` answers with the roles and the permissions they grant, to a
+person and to a key alike.
 """.strip()
 
 TAGS_METADATA = [

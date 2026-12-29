@@ -107,6 +107,9 @@ _READ_POSTS = frozenset(
         "/api/iocs/parse",
         "/api/audit/chain/verify",
         "/api/automation/connectors/check",
+        # Runs a read command of a connector, or a look-up: it reaches another system and
+        # changes nothing there (commands.read_commands is what it accepts).
+        "/api/playground/query",
     }
 )
 

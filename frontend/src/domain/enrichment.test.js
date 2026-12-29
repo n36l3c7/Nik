@@ -185,3 +185,14 @@ test('a held look-up says what the value carries, and who can open the class', a
   )
   assert.ok(guardDestinations([{ label: 'RDAP', on: false }]).startsWith('No source is on yet'))
 })
+
+test('a class is opened for the commands only with the box ticked and its name typed exactly', async () => {
+  const { guardConfirmed } = await import('./enrichment.js')
+  // A class of GET /api/playground/guard: it has no example.
+  const item = { id: 'email_address', label: 'E-mail addresses', warning: 'Personal data.', open: false }
+  assert.equal(guardConfirmed(item, false, ''), false)
+  assert.equal(guardConfirmed(item, true, ''), false)
+  assert.equal(guardConfirmed(item, false, 'E-mail addresses'), false)
+  assert.equal(guardConfirmed(item, true, 'E-mail addresses '), false)
+  assert.equal(guardConfirmed(item, true, 'E-mail addresses'), true)
+})

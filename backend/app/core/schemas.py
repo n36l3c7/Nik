@@ -101,7 +101,7 @@ class UserOut(BaseModel):
     roles: list[str] = []
     # Everything the roles grant together.
     permissions: list[str] = []
-    # Empty for an API key, which ``GET /api/auth/me`` answers as the caller it is (``key`` true).
+    # ``GET /api/auth/me`` answers an API key as the caller it is (``key`` true): when it was made.
     createdAt: str = ""
     createdBy: Optional[str] = None
     disabled: bool = False
@@ -144,6 +144,9 @@ class SignedIn(UserEnvelope):
     recoveryCodesLeft: Optional[int] = None
     # What the screens say of the server itself: {"copy", "copyOf"} on a copy of another (7.0).
     server: Optional[dict] = None
+    # The key, when the caller is an API key and not a person: ``user`` then names it
+    # ``api:<label>``, as the audit log does, and there is no ``session``.
+    apiKey: Optional["ApiKeyOut"] = None
 
 
 class LoginOut(BaseModel):

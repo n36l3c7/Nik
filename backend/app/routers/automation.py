@@ -1591,6 +1591,9 @@ def set_data_allow(
     row = _get(db, playbook_id)
     if body.dataClass not in guard.CLASSES:
         raise HTTPException(status_code=400, detail="Unknown class of data")
+    # The list is read and written whole: under the lock of the row, so that two changes at once
+    # are made one after the other and none is lost.
+    db.refresh(row, with_for_update={"key_share": True})  # its runs only point at the row: they go on
     opened = set(row.data_allow or [])
     label = guard.CLASSES[body.dataClass]["label"]
     if body.allow and body.dataClass not in opened:

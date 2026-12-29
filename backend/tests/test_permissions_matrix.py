@@ -53,7 +53,7 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("POST", "/api/auth/login"): "public",
     ("POST", "/api/auth/login/code"): "public",
     ("POST", "/api/auth/logout"): "public",
-    # A person's session, or an API key asking whose key it is (7.5).
+    # A key reads here what it is and what it may do (an integration checks its key with it).
     ("GET", "/api/auth/me"): "signed-in",
     ("GET", "/api/auth/session"): "session",
     ("POST", "/api/auth/session/stay"): "session",
@@ -240,6 +240,10 @@ EXPECTED: dict[tuple[str, str], tuple[str, ...] | str] = {
     ("GET", "/api/playground"): ("automation.run",),
     ("POST", "/api/playground/command"): ("automation.run",),
     ("GET", "/api/playground/{entry_id}"): ("automation.run",),
+    ("GET", "/api/playground/queries"): ("automation.run",),
+    ("GET", "/api/playground/guard"): ("automation.run",),
+    ("PUT", "/api/playground/guard"): ("admin",),
+    ("POST", "/api/playground/query"): ("automation.run",),
     ("DELETE", "/api/playground"): ("automation.run",),
     # Tasks. Completing or skipping one is for whom it is for, whatever their roles (tasks.may_complete).
     ("GET", "/api/tasks"): ("read",),

@@ -140,6 +140,8 @@ Values carry the class of what they are, through filters, texts and scripts. A n
 | E-mail bodies · attachments · samples | Closed, under **Whole messages and files** and a warning of its own: they leave whole |
 | TLP:RED data | Never leaves, in any playbook |
 
+An e-mail address right under one of your organisation's domains (`anna@example-corp.it`) is an e-mail address and not an internal name too. Under a name of yours (`svc@srv01.example-corp.it`), glued to a link, or followed by a port or a path, it names a host and is an internal name.
+
 ![The Settings tab of a playbook: Network and Data that may leave](../img/guide/scripts-4-network-data.png)
 
 A private address, an internal name or an allowlisted value typed into a field by hand is caught too. More on the guard in [Security](../reference/security.md).
@@ -151,6 +153,8 @@ The **Playground** (on the rail, or `/playground`) is the War Room without an in
 1. Open **Playground** on the rail.
 2. Type `!` and the command: the commands that match are listed, then the arguments still to give. ++enter++ runs it.
 3. Plain text, or `/note`, is a note to yourself. `/assign` and `/close` are refused.
+
+An integration that may only read has two routes of its own. `GET /api/playground/queries` lists the read commands that can run now: those of the connectors with an instance switched on, and the reputation look-ups (`?about=alert` gives the ones that match, with their arguments). `POST /api/playground/query` with `{ "line": "!name argument=value" }` runs one and waits for its result (`wait`, 60 seconds by default, 110 at most; a slower one answers `running` and is followed by its run). A command that changes something outside, and a script, are refused there.
 
 ![The Playground with a look-up and its result](../img/guide/scripts-5-playground.png)
 

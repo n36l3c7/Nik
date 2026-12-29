@@ -3256,6 +3256,19 @@
    "safe_default": true
   }
  },
+ "list_queries": {
+  "method": "GET",
+  "path": "/api/playground/queries",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
  "list_records": {
   "method": "GET",
   "path": "/api/incidents/{incident_id}/evidence/records",
@@ -3982,6 +3995,19 @@
    "safe_default": false
   }
  },
+ "read_command_guard": {
+  "method": "GET",
+  "path": "/api/playground/guard",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
  "read_encryption": {
   "method": "GET",
   "path": "/api/storage/encryption",
@@ -4524,6 +4550,19 @@
    "safe_default": false
   }
  },
+ "run_query": {
+  "method": "POST",
+  "path": "/api/playground/query",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "read",
+   "permission": [
+    "automation.run"
+   ],
+   "safe_default": true
+  }
+ },
  "run_test": {
   "method": "POST",
   "path": "/api/recovery/test",
@@ -4763,6 +4802,19 @@
  "set_catalogue": {
   "method": "PUT",
   "path": "/api/packs/catalogue/address",
+  "tool": {
+   "changes_outside": false,
+   "destructive": false,
+   "kind": "write",
+   "permission": [
+    "admin"
+   ],
+   "safe_default": false
+  }
+ },
+ "set_command_guard": {
+  "method": "PUT",
+  "path": "/api/playground/guard",
   "tool": {
    "changes_outside": false,
    "destructive": false,

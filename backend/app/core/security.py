@@ -382,6 +382,8 @@ class Principal:
     actor: str  # username, or 'api:<label>'
     roles: list[str] = field(default_factory=list)
     user: User | None = None
+    # The key itself, when the caller is one: what ``GET /api/auth/me`` says of it.
+    key: ApiKey | None = None
     permissions: frozenset[str] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -411,7 +413,7 @@ def key_principal(db: OrmSession, key: str | None, touch: bool = True) -> Princi
     if touch:
         row.last_used_at = now_iso()
         db.commit()
-    return Principal(kind="apikey", actor=f"api:{row.label}", roles=stored_roles(row.roles))
+    return Principal(kind="apikey", actor=f"api:{row.label}", roles=stored_roles(row.roles), key=row)
 
 
 def _user_principal(user: User) -> Principal:

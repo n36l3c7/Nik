@@ -182,19 +182,22 @@ def test_a_key_is_told_whose_key_it_is(admin: TestClient):
     caller, key = _analyst(admin)
     me = caller.get("/api/auth/me", headers=key)
     assert me.status_code == 200
-    assert me.json() == {
-        "user": {
-            "id": "api:magi",
-            "username": "api:magi",
-            "roles": ["analyst"],
-            "permissions": ["automation.run", "read", "write"],
-            "createdAt": "",
-            "disabled": False,
-            "key": True,
-            "secondFactor": False,
-            "secondFactorRequired": False,
-        }
+    answer = me.json()
+    created = answer["user"].pop("createdAt")
+    assert answer["user"] == {
+        "id": "api:magi",
+        "username": "api:magi",
+        "roles": ["analyst"],
+        "permissions": ["automation.run", "read", "write"],
+        "createdBy": "admin",
+        "disabled": False,
+        "key": True,
+        "secondFactor": False,
+        "secondFactorRequired": False,
     }
+    # The record of the key is beside it, and there is no session.
+    assert created and answer["apiKey"]["label"] == "magi" and answer["apiKey"]["createdAt"] == created
+    assert set(answer) == {"user", "apiKey", "server"}
     assert caller.get("/api/auth/me", headers={"X-API-Key": "nik_wrong"}).status_code == 401
     person = admin.get("/api/auth/me").json()
     assert person["user"]["username"] == "admin" and person["user"]["key"] is False and "session" in person

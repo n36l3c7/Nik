@@ -240,6 +240,64 @@ def test_the_scan_is_a_second_net_that_can_only_add():
     assert held("seen at partner.example and 198.51.100.7") == ["allowlisted"]
     assert held("8.8.8.8 and example.org") == []
     assert held({"key 10.0.0.1": "x"}) == ["private_value"]  # keys are read too
+    # An address right under a domain of ours is an address, not a name of ours too.
+    assert held("ask anna.bianchi@corp.example") == ["email_address"]
+    for plain in (
+        "ask anna.bianchi@CORP.example, bob@corp.example",
+        "user.email_addr='anna@corp.example' | limit 1",
+        'To: "Anna" <anna@corp.example>; (bob@corp.example)',
+        "mailto:anna@corp.example",
+        "anna@corp.example.",
+    ):
+        assert held(plain, opened=["email_address"]) == [], plain
+    # Under a name of ours it names a host, and a name of ours beside the address is still one.
+    assert held("svc@srv01.corp.example", opened=["email_address"]) == ["private_value"]
+    assert held("anna@corp.example on srv01.corp.example", opened=["email_address"]) == ["private_value"]
+    assert held("anna@corp.example from 10.0.0.1", opened=["email_address"]) == ["private_value"]
+    assert held("anna@partner.example", opened=["email_address"]) == ["allowlisted"]
+    # Only the domain is taken out: what is written before the @ is read as before.
+    for hidden, found in (
+        ("10.0.0.1@corp.example", "private_value"),
+        ("mailto:10.0.0.1@corp.example", "private_value"),
+        ("srv01.corp.example@corp.example", "private_value"),
+        ("h=srv01.corp.example%anna@corp.example", "private_value"),
+        ("198.51.100.7@corp.example", "allowlisted"),
+        ("partner.example@corp.example", "allowlisted"),
+    ):
+        assert held(hidden, opened=["email_address"]) == [found], hidden
+        assert guard.drop({"x": hidden}, CONTEXT, ["email_address"]) == {"x": None}, hidden
+    # Glued to a link, after something that is not a blank or a quote, or before a port or a path,
+    # what looks like an address is a host: it is read as a name of ours, whatever the link looks like.
+    for link in (
+        "https://admin@corp.example/x",
+        "https://admin:word@corp.example/x",
+        "https://a!b@corp.example/x",
+        "https://u:p?w@corp.example/x",
+        "https://u:p#w@corp.example/x",
+        'https://u"p@corp.example/x',
+        "https://u'p@corp.example/x",
+        "https://u<p@corp.example/x",
+        "https:\\\\u@corp.example/x",
+        "\\\\a@corp.example\\share",
+        "https%3A%2F%2Fu@corp.example/x",
+        "https://evil.example/?u=anna@corp.example",
+        "see //svc;x@corp.example/share",
+        "scp:word@corp.example",
+        "git@corp.example:repo",
+        "a@corp.example:8443",
+        "a@corp.example/share",
+        "From:anna@corp.example",
+        "anna@@corp.example",
+    ):
+        assert held(link, opened=["email_address"]) == ["private_value"], link
+    # A run too long to see where it began is not taken for plain words.
+    assert held("https://" + "u" * 300 + ",a@corp.example", opened=["email_address"]) == ["private_value"]
+    # Many addresses glued to a link are read in the time of the text, not of its square.
+    import time
+
+    began = time.monotonic()
+    assert held("//" + "a@corp.example," * 40_000, opened=["email_address"]) == ["private_value"]
+    assert time.monotonic() - began < 5
     # Tagged and scanned classes add up; an opened class is not held however it was found.
     assert held("eve@evil.example", ["subject"]) == ["email_address", "subject"]
     assert held("eve@evil.example", ["subject"], ["email_address", "subject"]) == []
