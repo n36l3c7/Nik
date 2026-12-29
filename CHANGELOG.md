@@ -34,6 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a pack cannot bring a playbook with the name of the one the commands
   run as, and no playbook node or bulk action starts it.
 
+- **What a look-up never sends covers e-mail addresses.** A playbook or a
+  command that asks the sources about an e-mail address (`!email`,
+  `nik.reputation`) passed the data guard only: an address under an
+  allowlisted domain, under an internal name or marked TLP:RED went to
+  the sources once e-mail addresses were opened. The rule of the look-ups
+  is now asked about it first, as for an address, a domain, a URL and a
+  hash, and no setting loosens it.
+
 - **An API key can ask who it is.** `GET /api/auth/me` answered a signed-in
   person only, and 401 to a key. It now answers a key too: `user` describes
   the key as an account (`username` is `api:<label>`, the name the audit log
