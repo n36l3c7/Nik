@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The audit log shows the names MAGI sends as they are written.** The values
+  of the `X-MAGI-*` headers are percent-encoded UTF-8; they are now decoded
+  (`Mario Rossi`, not `Mario%20Rossi`), then cleaned of control characters and
+  cut to the same length as before.
+- **The MAGI connector no longer sends empty arguments MAGI refuses.** An
+  empty `model`, `collections`, `max_steps`, `option` or `call_id` is left out
+  of the request.
+- **The MAGI pack matches the current MAGI.** It needs MAGI 0.26 or later, and
+  the session addresses in its samples are `/sessions/<id>`.
+
 ## [7.5.0] - 2026-12-30
 
 ### Added

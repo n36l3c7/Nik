@@ -14,7 +14,7 @@ Have [MAGI](https://github.com/n36l3c7/MAGI), a knowledge engine for security te
 
 Each works without the other.
 
-What MAGI needs from Nik is in [The API as tools](../reference/api.md#the-api-as-tools): the description of every operation, and the headers by which its changes are marked in the audit log with who asked and who approved. An incident always states its `tlp` and its `web_url`; MAGI reads the incident again before each question and each step, so a TLP raised in Nik counts at once.
+What MAGI needs from Nik is in [The API as tools](../reference/api.md#the-api-as-tools): the description of every operation, and the headers by which its changes are marked in the audit log with who asked and who approved. MAGI percent-encodes the values of those headers; Nik decodes them, so the audit log shows the names as they are written, accents included. An incident always states its `tlp` and its `web_url`; MAGI reads the incident again before each question and each step, so a TLP raised in Nik counts at once.
 
 To read a screen, MAGI asks for its [view for a language model](../reference/model-view.md): the incident, its War Room, its evidence, an analysis, a run, each as one document with its TLP and with the text that came from outside marked as such.
 
@@ -89,7 +89,7 @@ A run that says `waiting` waits for a person in MAGI, and goes on by itself afte
 - A wait lasts an hour at most; chain a second one for longer.
 - MAGI limits requests and answers at once, and answers 429 past them: the instance is then left alone for 15 minutes. Give the MAGI nodes **Try again**, as the playbook of the pack does.
 - A dry run sends nothing to MAGI: the blocks give made-up answers.
-- The pack is written from MAGI 0.23's routes and documentation, and was not run against a real MAGI: try it on a test instance first.
+- The pack needs MAGI 0.26 or later. Its tests use recorded answers, not a real MAGI, and the connector is marked as not verified: try it on a test instance first.
 
 ## Related
 

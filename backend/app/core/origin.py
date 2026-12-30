@@ -12,6 +12,7 @@ a playbook can tell a change made alone from one of a thousand.
 from __future__ import annotations
 
 from contextvars import ContextVar
+from urllib.parse import unquote
 
 # The id of the bulk job whose item is being worked on, if any.
 bulk: ContextVar[str | None] = ContextVar("nik_bulk_job", default=None)
@@ -45,8 +46,10 @@ def magi_of(headers) -> dict[str, str] | None:
     for name, header in MAGI_HEADERS.items():
         value = headers.get(header)
         if value:
-            # One line of printable characters, no separator of the audit entry in it.
-            text = "".join(ch for ch in str(value) if ch.isprintable() and ch != "·").strip()
+            # MAGI percent-encodes these as UTF-8, so that a name with accents travels in a header. Decoded
+            # first, then cleaned: one line of printable characters, no separator of the audit entry in it.
+            decoded = unquote(str(value), errors="replace")
+            text = "".join(ch for ch in decoded if ch.isprintable() and ch != "·").strip()
             if text:
                 said[name] = text[:_MAGI_MAX]
     return said or None

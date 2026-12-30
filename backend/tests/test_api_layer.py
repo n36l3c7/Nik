@@ -4,9 +4,10 @@ integration reads first: whose key it holds, and the TLP of an incident."""
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
-from app.core import errors, idempotency
+from app.core import errors, idempotency, origin
 from app.core.db import SessionLocal
 from app.core.models import IdempotencyRecord
 from app.main import app as fastapi_app
@@ -173,6 +174,24 @@ def test_the_headers_of_magi_mean_nothing_without_a_key(admin: TestClient):
     made = admin.post("/api/incidents", json={"name": "By a person"}, headers={"X-MAGI-On-Behalf-Of": "somebody"})
     assert made.status_code == 201
     assert all("MAGI" not in e["details"] for e in admin.get("/api/audit?limit=20").json()["entries"])
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [
+        ("anna.b", "anna.b"),
+        ("Mario%20Rossi%20Niccol%C3%B2", "Mario Rossi Niccolò"),
+        ("anna%0d%0aX-Evil:%201%00%C2%85%C2%B7", "annaX-Evil: 1"),
+        ("100%", "100%"),
+        ("a%ZZb", "a%ZZb"),
+        ("a%FFb", "a\ufffdb"),
+        ("%C3%A8" * 200, "è" * 120),
+        ("%0d%0a", None),
+    ],
+)
+def test_the_values_of_the_magi_headers_are_decoded_and_cleaned(sent, stored):
+    said = origin.magi_of({"x-magi-on-behalf-of": sent})
+    assert said == (None if stored is None else {"for": stored})
 
 
 # --- what an integration reads first ---------------------------------------------------

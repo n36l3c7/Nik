@@ -95,5 +95,6 @@ built from: what you write of the answer elsewhere has it.
 
 ## Not verified
 
-Written from MAGI 0.23's routes and documentation and tested against recorded
-answers. It was not run against a real MAGI.
+Needs MAGI 0.26 or later. Written from MAGI's routes and documentation; its
+tests use recorded answers, not a real MAGI, so the connector says
+`verified: false`.

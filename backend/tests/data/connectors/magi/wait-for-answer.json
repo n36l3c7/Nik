@@ -16,7 +16,7 @@
         "json": {
           "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
           "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
-          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
           "status": "running",
           "answer": null,
           "withheld": false,
@@ -46,7 +46,7 @@
         "json": {
           "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
           "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
-          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
           "status": "waiting",
           "answer": null,
           "withheld": false,
@@ -90,7 +90,7 @@
         "json": {
           "run_id": "7d2a9e54-3c1b-4f6d-8a0e-5b9c4d3e2f11",
           "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
-          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
           "status": "done",
           "answer": "## Summary\n\nThe logon from **203.0.113.7** used a stolen password.\n\n- Reset the password of `mrossi`\n- Block the address",
           "withheld": false,
@@ -116,7 +116,7 @@
     "severity": "high",
     "steps": 3,
     "pending": [],
-    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
     "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
     "withheld": false,
     "limit_reached": null,
