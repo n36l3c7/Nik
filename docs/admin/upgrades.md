@@ -182,6 +182,14 @@ Rarely needed, in an override of the `forensics` service: `FORENSICS_JOB_SECONDS
 
 More: [Try a release on a copy](try-on-a-copy.md), [Backups](backups.md), [Keys and secrets](secrets.md), [the host evidence guide](../guide/host.md) and the [Changelog](../changelog.md).
 
+### Upgrading to 7.5.0 {#upgrading-to-750}
+
+`git pull`, then `docker compose up -d --build`. One migration (`0061`) adds the verdict of an incident and the MAGI username of an account; it runs by itself at start. Nothing to set, no new image.
+
+- A client generated from `/api/openapi.json` gets new method names when it is generated again: the names of the operations are now short and stable. The addresses, the requests and the answers are the same.
+- `GET /api/auth/me` now answers an API key too, where it answered 401.
+- Nothing is opened for the commands typed in the War Room and the Playground: an admin opens a class of data for them in **Settings › Automation › Network and data** when a command is held.
+
 ### Upgrading to 7.4.0 {#upgrading-to-740}
 
 `git pull`, then `docker compose up -d --build`. No migration, nothing to set, no new image.

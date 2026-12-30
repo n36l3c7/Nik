@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.0] - 2026-12-30
+
 ### Added
 
 - **The API can be driven as tools, by MAGI or by any system that acts for a
@@ -4502,7 +4504,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.4.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.5.0...HEAD
+[7.5.0]: https://github.com/n36l3c7/Nik/compare/v7.4.0...v7.5.0
 [7.4.0]: https://github.com/n36l3c7/Nik/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/n36l3c7/Nik/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/n36l3c7/Nik/compare/v7.1.0...v7.2.0
