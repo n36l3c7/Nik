@@ -24,7 +24,7 @@
         "json": {
           "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
           "run_id": "3e5c7a90-1d2b-4c4f-9e6a-8b0d2f4a6c88",
-          "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+          "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
           "created": false,
           "autonomy": true
         }
@@ -34,7 +34,7 @@
   "outputs": {
     "session_id": "0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
     "run_id": "3e5c7a90-1d2b-4c4f-9e6a-8b0d2f4a6c88",
-    "session_url": "https://magi.example.com/sessioni/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
+    "session_url": "https://magi.example.com/sessions/0b8f4c1e-6f0a-4b8e-9d55-1c2f6a7e8b90",
     "created": false,
     "autonomy": true
   }

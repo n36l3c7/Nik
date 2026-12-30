@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.1] - 2026-12-30
+
+### Fixed
+
+- **The audit log shows the names MAGI sends as they are written.** The values
+  of the `X-MAGI-*` headers are percent-encoded UTF-8; they are now decoded
+  (`Mario Rossi`, not `Mario%20Rossi`), then cleaned of control characters and
+  cut to the same length as before.
+- **The MAGI connector no longer sends empty arguments MAGI refuses.** An
+  empty `model`, `collections`, `max_steps`, `option` or `call_id` is left out
+  of the request.
+- **The MAGI pack matches the current MAGI.** It needs MAGI 0.26 or later, and
+  the session addresses in its samples are `/sessions/<id>`.
+- **A stopped MAGI run is no longer reported as a failure.** `wait-for-answer`
+  ends with `status` `stopped` and a `message` that says so; the playbook of
+  the pack writes it in the note and opens the review task. Its documentation
+  says what MAGI needs: a default provider and model, a provider the TLP
+  admits, and `MAGI_PUBLIC_URL`.
+
 ## [7.5.0] - 2026-12-30
 
 ### Added
@@ -4504,7 +4523,8 @@ databases.
   rules, case management, full backup, authentication and audit, and the
   external REST API.
 
-[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.5.0...HEAD
+[Unreleased]: https://github.com/n36l3c7/Nik/compare/v7.5.1...HEAD
+[7.5.1]: https://github.com/n36l3c7/Nik/compare/v7.5.0...v7.5.1
 [7.5.0]: https://github.com/n36l3c7/Nik/compare/v7.4.0...v7.5.0
 [7.4.0]: https://github.com/n36l3c7/Nik/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/n36l3c7/Nik/compare/v7.2.0...v7.3.0

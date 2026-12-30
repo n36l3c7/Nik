@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.automation import connector_actions, egress, worker
+from app.automation import connector_runtime as rt
 from app.core.db import SessionLocal
 from tests import vendor
 from tests.test_automation_engine import run_of, steps
-from tests.test_shipped_connectors import Recorded
+from tests.test_shipped_connectors import DATA, Recorded, played
 from tests.test_shipped_playbooks import by_name, connection, dry, errors
 
 NAME = "MAGI analysis of a serious incident"
@@ -41,7 +44,7 @@ def answered(**held) -> dict:
     return {
         "run_id": RUN,
         "session_id": SESSION,
-        "session_url": f"https://{HOST}/sessioni/{SESSION}",
+        "session_url": f"https://{HOST}/sessions/{SESSION}",
         "status": "done",
         "answer": "It is **real**.",
         "withheld": False,
@@ -133,6 +136,8 @@ def test_the_severity_is_never_lowered(admin: TestClient, playbook_id, monkeypat
         ({"verdict": "false_positive", "verdict_confidence": 50}, "review"),
         ({"answer": None, "withheld": True}, "review"),
         ({"status": "failed", "answer": None}, "review"),
+        # Stopped, with a verdict the session already had: nothing is decided on it.
+        ({"status": "stopped", "answer": None, "verdict": "false_positive", "verdict_confidence": 99}, "review"),
     ],
 )
 def test_what_a_person_is_asked(admin: TestClient, playbook_id, monkeypatch, answer, node):
@@ -149,3 +154,62 @@ def test_a_verdict_somebody_gave_is_left_as_it_is(admin: TestClient, playbook_id
     assert not errors(run), errors(run)
     assert "verdict" not in done_nodes(run) and "remediate" in done_nodes(run)
     assert admin.get(f"/api/incidents/{found}").json()["verdict"] == "undetermined"
+
+
+def magi():
+    return next(connector for _text, connector in vendor.connectors() if connector.id == "magi")
+
+
+def test_a_wait_on_a_stopped_run_ends_and_says_so():
+    fixture = json.loads((DATA / "magi" / "wait-for-answer.stopped.json").read_text(encoding="utf-8"))
+    connection_of = json.loads((DATA / "magi" / "connection.json").read_text(encoding="utf-8"))
+    assert fixture["outputs"]["status"] == "stopped" and "stopped" in fixture["outputs"]["message"]
+    played(magi(), "wait-for-answer", fixture, connection_of)
+
+
+def test_a_wait_on_a_failed_run_fails():
+    fixture = json.loads((DATA / "magi" / "wait-for-answer.stopped.json").read_text(encoding="utf-8"))
+    fixture["exchanges"][-1]["response"]["json"]["status"] = "failed"
+    connection_of = json.loads((DATA / "magi" / "connection.json").read_text(encoding="utf-8"))
+    with pytest.raises(rt.CommandError, match="MAGI says it failed"):
+        played(magi(), "wait-for-answer", fixture, connection_of)
+
+
+# --- what an argument that is empty sends ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("command", "given", "sent"),
+    [
+        ("start-session", {}, {}),
+        ("start-session", {"model": "", "collections": [], "max_steps": ""}, {}),
+        (
+            "start-session",
+            {"provider": "local", "model": "m1", "collections": ["Runbooks"], "max_steps": 5},
+            {"provider": "local", "model": "m1", "collections": ["Runbooks"], "max_steps": 5},
+        ),
+        ("answer-question", {}, {}),
+        ("answer-question", {"option": "", "call_id": ""}, {}),
+        ("answer-question", {"option": 0, "call_id": SESSION}, {"option": 0, "call_id": SESSION}),
+    ],
+)
+def test_an_argument_left_empty_is_not_sent(command, given, sent):
+    connector = magi()
+    recorded = json.loads((DATA / "magi" / f"{command}.json").read_text(encoding="utf-8"))["exchanges"][0]["response"]
+    bodies: list[dict] = []
+
+    def send(_policy, method, _url, **kwargs):
+        bodies.append(kwargs["json"])
+        record = {"method": method, "host": HOST, "path": "/", "status": recorded["status"]}
+        content = json.dumps(recorded["json"]).encode()
+        return egress.Response(recorded["status"], {"content-type": "application/json"}, content, record)
+
+    policy = egress.Policy(mode="listed", hosts=frozenset({HOST}))
+    runtime = rt.Runtime(
+        connector, {"url": f"https://{HOST}"}, {"token": "magi_0a1b2c_not-a-real-key"}, policy, send=send
+    )
+    required = {"incident_id": "i", "question": "q", "playbook_run_id": "r", "playbook_step_id": "s", "run_id": RUN}
+    declared = {argument.name for argument in connector.command(command).arguments}
+    runtime.run(command, {**{key: value for key, value in required.items() if key in declared}, **given})
+    optional = ("provider", "model", "collections", "max_steps", "option", "call_id")
+    assert {key: bodies[0][key] for key in optional if key in bodies[0]} == sent
