@@ -12,7 +12,7 @@ from app.automation import connector_runtime as rt
 from app.core.db import SessionLocal
 from tests import vendor
 from tests.test_automation_engine import run_of, steps
-from tests.test_shipped_connectors import DATA, Recorded
+from tests.test_shipped_connectors import DATA, Recorded, played
 from tests.test_shipped_playbooks import by_name, connection, dry, errors
 
 NAME = "MAGI analysis of a serious incident"
@@ -136,6 +136,8 @@ def test_the_severity_is_never_lowered(admin: TestClient, playbook_id, monkeypat
         ({"verdict": "false_positive", "verdict_confidence": 50}, "review"),
         ({"answer": None, "withheld": True}, "review"),
         ({"status": "failed", "answer": None}, "review"),
+        # Stopped, with a verdict the session already had: nothing is decided on it.
+        ({"status": "stopped", "answer": None, "verdict": "false_positive", "verdict_confidence": 99}, "review"),
     ],
 )
 def test_what_a_person_is_asked(admin: TestClient, playbook_id, monkeypatch, answer, node):
@@ -152,6 +154,25 @@ def test_a_verdict_somebody_gave_is_left_as_it_is(admin: TestClient, playbook_id
     assert not errors(run), errors(run)
     assert "verdict" not in done_nodes(run) and "remediate" in done_nodes(run)
     assert admin.get(f"/api/incidents/{found}").json()["verdict"] == "undetermined"
+
+
+def magi():
+    return next(connector for _text, connector in vendor.connectors() if connector.id == "magi")
+
+
+def test_a_wait_on_a_stopped_run_ends_and_says_so():
+    fixture = json.loads((DATA / "magi" / "wait-for-answer.stopped.json").read_text(encoding="utf-8"))
+    connection_of = json.loads((DATA / "magi" / "connection.json").read_text(encoding="utf-8"))
+    assert fixture["outputs"]["status"] == "stopped" and "stopped" in fixture["outputs"]["message"]
+    played(magi(), "wait-for-answer", fixture, connection_of)
+
+
+def test_a_wait_on_a_failed_run_fails():
+    fixture = json.loads((DATA / "magi" / "wait-for-answer.stopped.json").read_text(encoding="utf-8"))
+    fixture["exchanges"][-1]["response"]["json"]["status"] = "failed"
+    connection_of = json.loads((DATA / "magi" / "connection.json").read_text(encoding="utf-8"))
+    with pytest.raises(rt.CommandError, match="MAGI says it failed"):
+        played(magi(), "wait-for-answer", fixture, connection_of)
 
 
 # --- what an argument that is empty sends ------------------------------------------------
@@ -173,7 +194,7 @@ def test_a_verdict_somebody_gave_is_left_as_it_is(admin: TestClient, playbook_id
     ],
 )
 def test_an_argument_left_empty_is_not_sent(command, given, sent):
-    connector = next(connector for _text, connector in vendor.connectors() if connector.id == "magi")
+    connector = magi()
     recorded = json.loads((DATA / "magi" / f"{command}.json").read_text(encoding="utf-8"))["exchanges"][0]["response"]
     bodies: list[dict] = []
 

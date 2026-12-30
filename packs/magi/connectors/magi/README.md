@@ -30,9 +30,18 @@ In MAGI, with the permission `integrations.manage`:
    than that ask at once: a run that waits for a person counts.
 
 In Nik, **Settings › Connectors**: add an instance of this connector with the
-address of MAGI (without a path) and the key of the service user. **Test**
+address of MAGI (without a path) and, in the field **API key of the MAGI
+service user (scope integrations.nik.sessions)** (the secret `token` in the
+API of the instances), the key of the service user. **Test**
 asks MAGI who the key is; it succeeds when what answers is MAGI, also when
 the integration is off there.
+
+MAGI needs a model to answer with: a default provider and model on the Nik
+integration, or `provider` and `model` given to `start-session`; without
+either it answers 422. An incident whose TLP does not admit the chosen
+provider is refused with 409: that is the TLP policy of MAGI, so choose a
+provider it admits. The session links are built from `MAGI_PUBLIC_URL`, which
+must be the address people open MAGI at.
 
 ## Commands
 
@@ -40,7 +49,7 @@ the integration is off there.
 | --- | --- |
 | `start-session` | A session about an incident, with its first question. Answers at once. |
 | `ask` | Another question in a session a playbook started. |
-| `wait-for-answer` | Looks every 15 seconds until the run is `done`, for an hour at most. Fails when it is `failed` or `stopped`. |
+| `wait-for-answer` | Looks every 15 seconds until the run is `done` or `stopped`, for an hour at most. Fails when it is `failed`. |
 | `get-run` | The same outputs, now, without waiting. |
 | `stop-run` | Stops a run. One that ended stays as it is. |
 | `answer-question` | Replies to a question of the model, with `option` (from 0) or `text`. |
@@ -72,6 +81,7 @@ it are judged alike. MAGI reads the incident itself, so they can be left out.
 | `pending` | What the run waits for: `{call_id, kind, title, question, expires_at}` |
 | `withheld` | The answer was made from material the service user may no longer read |
 | `limit_reached`, `error` | A limit that ended the run · why it failed |
+| `message` | Says that the run was stopped; empty otherwise |
 | `steps`, `session_id`, `session_url` | Steps taken so far · the session |
 
 `waiting` means a person has to act in MAGI: approve a change
@@ -93,8 +103,9 @@ built from: what you write of the answer elsewhere has it.
 - Leave **keep an answer** off in the instance: a kept answer would be given
   back instead of asking how a run goes.
 
-## Not verified
+## What was tried
 
-Needs MAGI 0.26 or later. Written from MAGI's routes and documentation; its
-tests use recorded answers, not a real MAGI, so the connector says
+Needs MAGI 0.26 or later. Run against MAGI 0.26 on 2026-12-30: `start-session`,
+`ask`, `wait-for-answer`, `get-run` and `stop-run`; of `answer-question` only
+its error answers. Its tests use recorded answers, and the connector still says
 `verified: false`.

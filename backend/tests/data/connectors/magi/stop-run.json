@@ -47,6 +47,7 @@
     "withheld": false,
     "limit_reached": null,
     "error": null,
-    "tlp": "amber"
+    "tlp": "amber",
+    "message": "The run was stopped in MAGI before it gave an answer"
   }
 }

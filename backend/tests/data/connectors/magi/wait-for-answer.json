@@ -121,6 +121,7 @@
     "withheld": false,
     "limit_reached": null,
     "error": null,
-    "tlp": "amber+strict"
+    "tlp": "amber+strict",
+    "message": null
   }
 }

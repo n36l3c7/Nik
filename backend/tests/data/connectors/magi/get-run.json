@@ -75,6 +75,7 @@
     "withheld": false,
     "limit_reached": null,
     "error": null,
-    "tlp": "green"
+    "tlp": "green",
+    "message": null
   }
 }

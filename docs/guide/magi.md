@@ -23,7 +23,13 @@ To read a screen, MAGI asks for its [view for a language model](../reference/mod
 1. In Nik, create an [API key](accounts.md#api-keys) for MAGI (for example `magi`) with the role `analyst`, not an administrator. A key is not an account: in the audit log its work is `api:magi`, and `GET /api/auth/me` tells MAGI so.
 2. In MAGI, set up the Nik integration with Nik's address and that key, and switch on the operations the model may use.
 3. In MAGI, for playbooks: choose a service user and create a key of it with the single scope `integrations.nik.sessions`; set `MAGI_PUBLIC_URL`.
-4. In Nik, install the **MAGI** pack ([Content packs](packs.md)), then add an instance of the connector under **Settings › Connectors** with MAGI's address and the key of step 3, and press **Test**.
+4. In Nik, install the **MAGI** pack ([Content packs](packs.md)), then add an instance of the connector under **Settings › Connectors** with MAGI's address and, in the field **API key of the MAGI service user (scope integrations.nik.sessions)**, the key of step 3, and press **Test**.
+
+Also needed in MAGI:
+
+- A default provider and model on the Nik integration, or `provider` and `model` given to `magi.start-session`; without either MAGI answers 422.
+- A provider the TLP policy admits for the incident: one it does not admit is refused with 409.
+- `MAGI_PUBLIC_URL` set to the address people open MAGI at: the session links are built from it.
 
 The permissions of the service user and the limits of MAGI are in the README of the connector, shown with it under **Settings › Connectors**.
 
@@ -33,7 +39,7 @@ The permissions of the service user and the limits of MAGI are in the README of 
 | --- | --- |
 | `magi.start-session` | A session on an incident with its first question; answers at once |
 | `magi.ask` | Another question in that session |
-| `magi.wait-for-answer` | Waits for the answer, an hour at most |
+| `magi.wait-for-answer` | Waits for the answer, an hour at most; fails when the run failed, and ends with `status` `stopped` and a `message` when it was stopped |
 | `magi.get-run` | How a run goes now |
 | `magi.stop-run` | Stops a run |
 | `magi.answer-question` | Replies to a question the model asked |
@@ -66,7 +72,7 @@ The steps after read `{{ answer.answer }}` (Markdown), `{{ answer.verdict }}`, `
     | --- | --- |
     | **False positive**, confidence 80 or more | An approval **Close as false positive?**; approved, a task to record the close reason, then the incident is closed |
     | **True positive** | The severity is raised when MAGI rates it higher, never lowered; a task to review the remediation |
-    | Anything else, or a run that failed | A task **Review MAGI's analysis** |
+    | Anything else, or a run that failed or was stopped | A task **Review MAGI's analysis** |
 
 The TLP of the run is written in the note only: the playbook does not set the incident's.
 
@@ -89,7 +95,7 @@ A run that says `waiting` waits for a person in MAGI, and goes on by itself afte
 - A wait lasts an hour at most; chain a second one for longer.
 - MAGI limits requests and answers at once, and answers 429 past them: the instance is then left alone for 15 minutes. Give the MAGI nodes **Try again**, as the playbook of the pack does.
 - A dry run sends nothing to MAGI: the blocks give made-up answers.
-- The pack needs MAGI 0.26 or later. Its tests use recorded answers, not a real MAGI, and the connector is marked as not verified: try it on a test instance first.
+- The pack needs MAGI 0.26 or later. It was run against MAGI 0.26 on 2026-12-30: `start-session`, `ask`, `wait-for-answer`, `get-run` and `stop-run`; of `answer-question` only its error answers. Its tests use recorded answers and the connector is still marked as not verified: try it on a test instance first.
 
 ## Related
 

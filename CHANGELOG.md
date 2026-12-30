@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the request.
 - **The MAGI pack matches the current MAGI.** It needs MAGI 0.26 or later, and
   the session addresses in its samples are `/sessions/<id>`.
+- **A stopped MAGI run is no longer reported as a failure.** `wait-for-answer`
+  ends with `status` `stopped` and a `message` that says so; the playbook of
+  the pack writes it in the note and opens the review task. Its documentation
+  says what MAGI needs: a default provider and model, a provider the TLP
+  admits, and `MAGI_PUBLIC_URL`.
 
 ## [7.5.0] - 2026-12-30
 

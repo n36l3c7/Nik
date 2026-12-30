@@ -87,8 +87,26 @@
           "config": {
             "action": "nik.add-note",
             "args": {
-              "text": "TLP:{{ answer.tlp | upper }}\nAnalysis by MAGI: {{ analyse.session_url }}\nVerdict: {{ answer.verdict | default(\"none\") }} (confidence {{ answer.verdict_confidence | default(\"not given\") }}), severity {{ answer.severity | default(\"not given\") }}\n\n{{ answer.answer | default(\"MAGI withheld the answer: open the session.\") }}"
+              "text": "TLP:{{ answer.tlp | upper }}\nAnalysis by MAGI: {{ analyse.session_url }}\nVerdict: {{ answer.verdict | default(\"none\") }} (confidence {{ answer.verdict_confidence | default(\"not given\") }}), severity {{ answer.severity | default(\"not given\") }}\n\n{{ first_of(answer.answer, answer.message, \"MAGI withheld the answer: open the session.\") }}"
             }
+          }
+        },
+        {
+          "id": "finished",
+          "kind": "condition",
+          "name": "Did the run finish?",
+          "position": {
+            "x": 380,
+            "y": 500
+          },
+          "config": {
+            "all": [
+              {
+                "left": "{{ answer.status }}",
+                "op": "eq",
+                "right": "done"
+              }
+            ]
           }
         },
         {
@@ -314,7 +332,17 @@
         },
         {
           "from": "note",
+          "to": "finished"
+        },
+        {
+          "from": "finished",
+          "port": "yes",
           "to": "unjudged"
+        },
+        {
+          "from": "finished",
+          "port": "no",
+          "to": "review"
         },
         {
           "from": "unjudged",

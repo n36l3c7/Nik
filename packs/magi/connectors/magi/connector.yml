@@ -2,7 +2,8 @@
 # (/api/v1/integrations/nik).
 #
 # Needs MAGI 0.26 or later. Written from its routes (casper/routes/nik.py), its
-# API reference and its own tests. Not run against a real MAGI: see "verified" below.
+# API reference and its own tests. Run against MAGI 0.26 on 2026-12-30: start-session, ask,
+# wait-for-answer, get-run, stop-run; of answer-question only its error answers.
 #
 # The key is an API key of the service user of the integration in MAGI, with
 # the single scope integrations.nik.sessions. MAGI refuses any other caller.
@@ -125,15 +126,16 @@ commands:
   - name: wait-for-answer
     description: >-
       Wait until MAGI has answered, looking every 15 seconds for an hour at most. While the run is "waiting"
-      a person has to approve or answer in MAGI. Fails when the run failed or was stopped.
+      a person has to approve or answer in MAGI. Fails when the run failed; a run that
+      was stopped ends the wait with status "stopped" and a message.
     arguments:
       - &run_id { name: run_id, type: text, required: true, description: "The run: {{ start.run_id }}" }
     request:
       method: GET
       path: "/runs/{{ args.run_id | urlencode }}"
     poll:
-      until: { all: [{ left: "{{ response.status }}", op: eq, right: done }] }
-      fail_when: { any: [{ left: "{{ response.status }}", op: in, right: [failed, stopped] }] }
+      until: { any: [{ left: "{{ response.status }}", op: in, right: [done, stopped] }] }
+      fail_when: { all: [{ left: "{{ response.status }}", op: eq, right: failed }] }
       every: 15
       timeout: 3600
     error: *error
@@ -151,6 +153,7 @@ commands:
       withheld: "{{ response.withheld }}"
       limit_reached: "{{ response.limit_reached }}"
       error: "{{ response.error }}"
+      message: "{{ if(response.status == 'stopped', 'The run was stopped in MAGI before it gave an answer') }}"
     sample: &sample
       status: done
       answer: "**Sample answer of a dry run.** MAGI was not asked."
@@ -165,6 +168,7 @@ commands:
       withheld: false
       limit_reached: null
       error: null
+      message: null
 
   - name: get-run
     description: How a MAGI run goes now, without waiting.
